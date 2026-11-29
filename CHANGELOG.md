@@ -13,6 +13,9 @@
   `add_group(...)`, `rect(...)`) in the project's script instead of raw object records. Each object is checked by running
   its code, and the whole script is checked against the original objects; if that can't be proven the objects are kept as
   data as before. `gdl convert --raw` keeps the old behaviour, and `gdl decompile` prints the code.
+- **Web editor.** New *Convert level to code* button (`POST /api/decompile`): the chosen `.gdlvl` becomes readable code in
+  the editor, and the project it makes compiles with no `.gdlvl` chosen. The preview now starts `group()` / `color()` at
+  the ids *Compile* will use (`/api/preview?g=&c=`), and the script limit is 1 MB so decompiled levels fit.
 - `nil` for a trigger argument leaves that property unset (the game omits defaults), so decompiled levels rebuild
   exactly. `.gdlrust` gains optional `first_group` / `first_color` lines.
 - `.gdlrust` project format; `gdl new`, `gdl convert` (both directions) and `gdl compile`; `gdl run` accepts `.gdlrust`.

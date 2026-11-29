@@ -46,6 +46,24 @@ pub struct Report {
     pub verified: bool,
 }
 
+impl Report {
+    /// One line for humans, e.g. "29 object(s) written as code: 26 readable (incl. 2 rect() grid(s)); ...".
+    pub fn summary(&self) -> String {
+        let mut s = format!("{} object(s) written as code: {} readable", self.objects, self.readable);
+        if self.rects > 0 {
+            s.push_str(&format!(" (incl. {} rect() grid(s))", self.rects));
+        }
+        if self.generic > 0 {
+            s.push_str(&format!(", {} via obj()/trigger() + set()", self.generic));
+        }
+        if self.raw > 0 {
+            s.push_str(&format!(", {} fully raw", self.raw));
+        }
+        s.push_str("; checked by rebuilding the level from the code.");
+        s
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct Decompiled {
     pub script: String,

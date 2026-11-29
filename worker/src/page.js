@@ -42,12 +42,14 @@ export const PAGE = String.raw`<!doctype html>
 
 <div class="row">
   <label>Level file (.gdlvl): <input type="file" id="file"></label>
+  <button id="decomp">Convert level to code</button>
 </div>
 <div class="row">
   <label>Project (.gdlrust): <input type="file" id="proj" accept=".gdlrust,text/plain"></label>
   <button id="saveproj">Save .gdlrust</button>
   <button id="compile">Compile &rarr; .gdlvl</button>
 </div>
+<p class="note"><b>Convert level to code</b> turns the chosen .gdlvl into readable script (<code>block(...)</code>, <code>move(...)</code>, <code>rect(...)</code>) in the editor. The saved .gdlrust then holds the whole level, so you can keep scripting and compile with no .gdlvl. With no level file at all you can still write, preview and save a script; to compile it you need a level to write into.</p>
 <p class="note">Your work lives in the <b>.gdlrust</b> file you save. This page uses no cookies, localStorage or any other storage, so nothing is kept if you close it without saving.</p>
 <div class="row">
   <button id="inspect">Inspect</button>
@@ -258,9 +260,10 @@ export const PAGE = String.raw`<!doctype html>
 
   // ---- talking to the Worker ----
   var timer = 0, seq = 0;
+  var nextGroup = 1, nextColor = 1;       // where group() / color() start, as compile will see it
   function runPreview(first) {
     var my = ++seq;
-    fetch("/api/preview", { method: "POST", body: scriptEl.value }).then(function (r) { return r.json(); }).then(function (j) {
+    fetch("/api/preview?g=" + nextGroup + "&c=" + nextColor, { method: "POST", body: scriptEl.value }).then(function (r) { return r.json(); }).then(function (j) {
       if (my !== seq) return;
       if (!j.ok) { setStatus(j.error, true); return; }            // keep the last good picture on screen
       mine = parseObjects(j.objects, "mine");
@@ -325,11 +328,34 @@ export const PAGE = String.raw`<!doctype html>
         if (!j.ok) { show("error: " + j.error); return; }
         projectText = t; projectName = (j.name || f.name.replace(/\.gdlrust$/i, "")).replace(/[^\w .-]/g, "") || "project";
         scriptEl.value = j.script; base = parseObjects(j.objects, "base"); dirty = false;
+        nextGroup = j.next_group || 1; nextColor = j.next_color || 1;
         show("Opened " + f.name + ": " + base.length + " object(s) already in the level, plus your script.");
         runPreview(true);
       });
     });
   });
+  // turn the chosen level into a project whose script is readable code
+  $("decomp").onclick = function () {
+    var f = fileEl.files[0];
+    if (!f) { show("Pick a .gdlvl file first."); return; }
+    if (dirty && !confirm("Replace the script in the editor with the code for this level? Unsaved changes will be lost.")) return;
+    var fd = new FormData(); fd.append("file", f); fd.append("name", f.name.replace(/\.gdlvl$/i, ""));
+    show("Converting...");
+    fetch("/api/decompile", { method: "POST", body: fd }).then(function (r) {
+      return r.text().then(function (t) { if (!r.ok) throw new Error(t); return JSON.parse(t); });
+    }).then(function (j) {
+      if (!j.ok) { show("error: " + j.error); return; }
+      projectText = j.project;
+      projectName = (j.name || "project").replace(/[^\w .-]/g, "") || "project";
+      scriptEl.value = j.script; base = parseObjects(j.objects, "base");
+      nextGroup = j.next_group || 1; nextColor = j.next_color || 1;
+      fileEl.value = "";     // the level is inside the project now; patching it again would add everything twice
+      dirty = true;
+      show((j.decompiled ? "Converted " + f.name + " to code. " + j.summary : "Opened " + f.name + " as a project. " + j.note) +
+        "\nSave .gdlrust to keep it. Compile makes a level from it; no .gdlvl needed.");
+      runPreview(true);
+    }).catch(function (e) { show("error: " + (e && e.message ? e.message : e)); });
+  };
   $("saveproj").onclick = function () {
     fetch("/api/save", { method: "POST", body: projForm() }).then(function (r) {
       return r.text().then(function (t) {
@@ -342,7 +368,11 @@ export const PAGE = String.raw`<!doctype html>
   };
   $("compile").onclick = function () {
     fetch("/api/compile", { method: "POST", body: projForm() }).then(function (r) {
-      if (!r.ok) return r.text().then(function (t) { show("error: " + t); });
+      if (!r.ok) return r.text().then(function (t) {
+        show("error: " + (t.indexOf("no level template") >= 0
+          ? "a script with no level behind it has nowhere to write. Choose a .gdlvl above (its objects are kept and yours are added), or use Convert level to code and keep that .gdlrust."
+          : t));
+      });
       return r.blob().then(function (b) { download(b, projectName + ".compiled.gdlvl"); show("Compiled -> " + projectName + ".compiled.gdlvl"); });
     });
   };

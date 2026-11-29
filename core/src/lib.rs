@@ -24,6 +24,15 @@ pub fn preview_json(source: &str) -> String {
     }
 }
 
+/// Like [`preview_json`], but `group()` / `color()` start at the given ids, so the preview matches
+/// what a project with objects (or a decompiled level) will compile to.
+pub fn preview_json_with(source: &str, first_group: u32, first_color: u32) -> String {
+    match run_with(source, first_group.max(1), first_color.max(1)) {
+        Ok(o) => o.to_json(),
+        Err(e) => level::error_json(&e),
+    }
+}
+
 /// JSON describing the objects already in a .gdlvl file, for drawing under the script's objects.
 pub fn base_json(file: &[u8]) -> String {
     match codec::level_objects(file) {
@@ -70,16 +79,71 @@ pub fn compile_project(text: &str) -> Result<Vec<u8>, String> {
 /// Always returns JSON: {"ok":true,"name","script","header","objects"} or {"ok":false,"error"}.
 pub fn project_open_json(text: &str) -> String {
     match project::Project::parse(text) {
-        Ok(p) => format!(
-            "{{\"ok\":true,\"name\":{},\"script\":{},\"header\":{},\"objects\":{},\"has_template\":{}}}",
-            level::json_escape(&p.name),
-            level::json_escape(&p.script),
-            level::json_escape(&p.header),
-            level::json_escape(&p.objects_string()),
-            p.template.is_some()
-        ),
+        Ok(p) => {
+            let (next_group, next_color) = p.next_free_ids();
+            format!(
+                "{{\"ok\":true,\"name\":{},\"script\":{},\"header\":{},\"objects\":{},\"has_template\":{},\"next_group\":{},\"next_color\":{}}}",
+                level::json_escape(&p.name),
+                level::json_escape(&p.script),
+                level::json_escape(&p.header),
+                level::json_escape(&p.objects_string()),
+                p.template.is_some(),
+                next_group,
+                next_color
+            )
+        }
         Err(e) => level::error_json(&e),
     }
+}
+
+/// For the web editor: turn an uploaded `.gdlvl` into a new project whose script is readable code.
+/// Returns JSON `{ok, project, name, script, objects, next_group, next_color, decompiled, note, summary}`:
+/// `project` is the `.gdlrust` text (it carries the level's wrapper, so it compiles with no level
+/// file); `objects` is empty when the level became code. Levels with more than `max_objects`
+/// objects, and levels whose code can't be proven to rebuild them exactly, are kept as data
+/// (`decompiled: false`, with a `note` saying why) so converting never loses anything. The cap
+/// exists because decompiling checks every object by running it, which takes CPU time.
+pub fn decompile_level_json(file: &[u8], name: &str, max_objects: usize) -> String {
+    let raw = match project::Project::from_level(file, name) {
+        Ok(p) => p,
+        Err(e) => return level::error_json(&e),
+    };
+    let n = raw.objects.len();
+    let (project, decompiled, note, summary) = if n > max_objects {
+        let note = format!(
+            "This level has {n} objects; the web editor turns up to {max_objects} into code, so they were kept as data. The `gdl convert` command has no such limit."
+        );
+        (raw, false, note, String::new())
+    } else {
+        match project::Project::from_level_decompiled(file, name) {
+            Ok((p, rep)) if rep.verified => (p, true, String::new(), rep.summary()),
+            Ok((p, rep)) => {
+                let note = format!(
+                    "The level couldn't be turned into code that rebuilds it exactly ({} record(s) unreadable), so its objects were kept as data. Nothing was lost.",
+                    rep.skipped
+                );
+                (p, false, note, String::new())
+            }
+            Err(e) => return level::error_json(&e),
+        }
+    };
+    let text = match project.to_text() {
+        Ok(t) => t,
+        Err(e) => return level::error_json(&e),
+    };
+    let (next_group, next_color) = project.next_free_ids();
+    format!(
+        "{{\"ok\":true,\"project\":{},\"name\":{},\"script\":{},\"objects\":{},\"next_group\":{},\"next_color\":{},\"decompiled\":{},\"note\":{},\"summary\":{}}}",
+        level::json_escape(&text),
+        level::json_escape(&project.name),
+        level::json_escape(&project.script),
+        level::json_escape(&project.objects_string()),
+        next_group,
+        next_color,
+        decompiled,
+        level::json_escape(&note),
+        level::json_escape(&summary)
+    )
 }
 
 #[cfg(test)]
@@ -95,6 +159,31 @@ mod example_tests {
             let out = crate::run(src).unwrap_or_else(|e| panic!("{name}: {e}"));
             assert!(!out.objects.is_empty(), "{name} made no objects");
         }
+    }
+
+    #[test]
+    fn editor_decompile_json() {
+        let level = include_bytes!("../../examples/sample.gdlvl");
+        let j = crate::decompile_level_json(level, "sample", 5000);
+        assert!(j.starts_with("{\"ok\":true"), "{j}");
+        assert!(j.contains("\"decompiled\":true") && j.contains("\"objects\":\"\""), "{j}");
+        assert!(j.contains("Decompiled from"), "{j}");
+        // over the cap: kept as data, with a note, still ok
+        let j = crate::decompile_level_json(level, "sample", 1);
+        assert!(j.contains("\"decompiled\":false") && j.contains("kept as data"), "{j}");
+        assert!(!j.contains("\"objects\":\"\""), "{j}");
+        // not a level at all
+        assert!(crate::decompile_level_json(b"nope", "x", 5000).starts_with("{\"ok\":false"));
+    }
+
+    #[test]
+    fn preview_and_open_json_carry_group_ids() {
+        let j = crate::preview_json_with("let g = group()\nprint(g)", 7, 3);
+        assert!(j.contains("\"7\""), "{j}");
+        let level = include_bytes!("../../examples/sample.gdlvl");
+        let text = crate::level_to_project_decompiled(level, "s").unwrap();
+        let open = crate::project_open_json(&text);
+        assert!(open.contains("\"next_group\":") && open.contains("\"next_color\":"), "{open}");
     }
 
     #[test]
