@@ -40,6 +40,20 @@ Named arguments go after positional ones. They also work for your own functions
 
 Every trigger also accepts `spawn_triggered`, `touch_triggered` and `multi_triggered` by name.
 
+### `nil`: leave a property unset
+
+The game leaves out any property that is at its default, so a trigger in a real level may have no value for an argument
+that this language lists as required. Passing `nil` writes nothing for that argument (and drops the default the table
+would otherwise add for it):
+
+```
+toggle(360, 75, 7, nil)               // no "activate group" property at all
+pickup(90, 75, 1, 5, modifier = nil)  // no modifier property, instead of the usual modifier = 1
+```
+
+`x` and `y` can't be `nil`. The decompiler (`gdl convert`, `gdl decompile`) uses `nil` so that the code it writes rebuilds
+the level without inventing any values.
+
 ## Builtins
 
 | call | does |

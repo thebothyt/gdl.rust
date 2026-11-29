@@ -47,6 +47,11 @@ pub struct Project {
     /// The level's XML with the level string replaced by `{{LEVEL}}`. None for a project that
     /// didn't start from a level file.
     pub template: Option<String>,
+    /// First group / colour id `group()` and `color()` may hand out (0 = work it out from
+    /// `objects`). Set when a level is decompiled: its objects then live in the script, so the
+    /// ids they use can no longer be found by scanning `objects`.
+    pub first_group: u32,
+    pub first_color: u32,
 }
 
 #[derive(Debug)]
@@ -71,6 +76,8 @@ impl Project {
             objects: Vec::new(),
             script: STARTER.to_string(),
             template: None,
+            first_group: 0,
+            first_color: 0,
         }
     }
 
@@ -104,7 +111,30 @@ impl Project {
             objects,
             script: "// Objects already in the level are kept as they are.\n// Anything this script makes is added on top when you compile.\n\n".to_string(),
             template: Some(template),
+            first_group: 0,
+            first_color: 0,
         })
+    }
+
+    /// Convert a `.gdlvl` file into a project whose script is readable gdl code: the level's
+    /// objects become `block(...)`, trigger calls and `rect(...)` in `%%% script`, and
+    /// `%%% objects` is left empty so nothing is added twice when compiling.
+    ///
+    /// The code is only used if running it rebuilds exactly the same objects (the report's
+    /// `verified` flag). Otherwise this returns the plain [`Project::from_level`] result, with the
+    /// objects kept as data, so a conversion can never lose or change anything.
+    pub fn from_level_decompiled(file: &[u8], name: &str) -> Result<(Project, crate::decompile::Report), String> {
+        let mut p = Project::from_level(file, name)?;
+        let d = crate::decompile::decompile(&p.objects, &p.name);
+        if !d.report.verified {
+            return Ok((p, d.report));
+        }
+        let (g, c) = p.next_free_ids();
+        p.first_group = g;
+        p.first_color = c;
+        p.objects.clear();
+        p.script = d.script.trim_end_matches('\n').to_string();
+        Ok((p, d.report))
     }
 
     pub fn parse(text: &str) -> Result<Project, String> {
@@ -127,6 +157,8 @@ impl Project {
             objects: Vec::new(),
             script: String::new(),
             template: None,
+            first_group: 0,
+            first_color: 0,
         };
         let mut section: Option<String> = None;
         let mut bodies: Vec<(String, Vec<&str>)> = Vec::new();
@@ -158,6 +190,12 @@ impl Project {
                         }
                     }
                     "header" => p.header = v.to_string(),
+                    "first_group" => {
+                        p.first_group = v.parse().map_err(|_| format!("line {}: first_group must be a whole number", i + 2))?
+                    }
+                    "first_color" => {
+                        p.first_color = v.parse().map_err(|_| format!("line {}: first_color must be a whole number", i + 2))?
+                    }
                     _ => {} // created_with and unknown keys are informational
                 }
             } else {
@@ -200,6 +238,12 @@ impl Project {
         s.push_str(&format!("wrap: {}\n", self.wrap));
         s.push_str(&format!("k4: {}\n", if self.compressed { "compressed" } else { "raw" }));
         s.push_str(&format!("header: {}\n", clean_line(&self.header)));
+        if self.first_group > 0 {
+            s.push_str(&format!("first_group: {}\n", self.first_group));
+        }
+        if self.first_color > 0 {
+            s.push_str(&format!("first_color: {}\n", self.first_color));
+        }
         s.push_str("%%% script\n");
         s.push_str(self.script.trim_end_matches('\n'));
         s.push('\n');
@@ -318,7 +362,7 @@ impl Project {
                 }
             }
         }
-        (max_g + 1, max_c + 1)
+        ((max_g + 1).max(self.first_group), (max_c + 1).max(self.first_color))
     }
 
     /// The imported objects as a level-string fragment (`rec;rec;`), for the preview.
@@ -411,6 +455,45 @@ mod tests {
         let (h1, o1) = codec::level_objects(&file).unwrap();
         let (h2, o2) = codec::level_objects(&out.bytes).unwrap();
         assert_eq!((h1, o1), (h2, o2));
+    }
+
+    #[test]
+    fn decompiled_level_compiles_back_to_the_same_objects() {
+        for wrap in 0..3 {
+            for comp in [false, true] {
+                let file = fake_file(wrap, comp);
+                let (p, rep) = Project::from_level_decompiled(&file, "x").unwrap();
+                assert!(rep.verified);
+                assert!(p.objects.is_empty());
+                assert!(p.script.contains("block(\"basic\", 15, 15)"), "{}", p.script);
+                assert!(p.script.contains("add_group(o0, 4)"), "{}", p.script);
+                // group() must not reuse group 4, even though the objects now live in the script
+                assert_eq!(p.next_free_ids().0, 5);
+                // survives the text format, including the reserved id lines
+                let text = p.to_text().unwrap();
+                assert!(text.contains("first_group: 5\n"), "{text}");
+                let p2 = Project::parse(&text).unwrap();
+                assert_eq!(p, p2);
+                let out = p2.compile().unwrap();
+                assert_eq!(out.script_objects, 2);
+                let (header, objs) = codec::level_objects(&out.bytes).unwrap();
+                assert_eq!(header, "kS38,1_40_2_125");
+                assert_eq!(objs, "1,1,2,15,3,15,57,4;1,8,2,45,3,15;");
+                // new groups made after decompiling start above the decompiled ones
+                let mut p3 = p2.clone();
+                p3.script.push_str("\nprint(group())");
+                assert_eq!(p3.compile().unwrap().logs, vec!["5".to_string()]);
+            }
+        }
+    }
+
+    #[test]
+    fn undecodable_script_falls_back_to_raw_objects() {
+        // a record the decompiler can't read keeps the old behaviour: objects stay data
+        let mut p = Project::from_level(&fake_file(0, true), "x").unwrap();
+        p.objects.push("1,1,2,15".to_string()); // odd number of fields
+        let d = crate::decompile::decompile(&p.objects, "x");
+        assert!(!d.report.verified);
     }
 
     #[test]

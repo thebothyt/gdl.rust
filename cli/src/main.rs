@@ -15,7 +15,12 @@ usage:
 
 projects (.gdlrust, one plain-text file: script + level objects + level wrapper):
   gdl new <name>                               start a project: writes <name>.gdlrust
-  gdl convert <level.gdlvl> [-o out] [--force] .gdlvl -> .gdlrust (never overwrites without --force)
+  gdl convert <level.gdlvl> [-o out] [--force] [--raw]
+                                               .gdlvl -> .gdlrust with the level written out as readable
+                                               gdl code (never overwrites without --force). --raw keeps
+                                               the objects as data instead of decompiling them
+  gdl decompile <level.gdlvl|project.gdlrust> [-o out.gdl] [--force]
+                                               print a level's objects as gdl code (or save it)
   gdl convert <project.gdlrust> [-o out]       .gdlrust -> .gdlvl
   gdl compile <project.gdlrust> [-o out] [--into level.gdlvl] [--force]
                                                run the script and write the level back out
@@ -63,6 +68,7 @@ fn real_main(args: Vec<String>) -> i32 {
         Some("patch") if args.len() >= 3 => cmd_patch(&args[1..]),
         Some("new") if args.len() == 2 => cmd_new(&args[1]),
         Some("convert") if args.len() >= 2 => cmd_convert(&args[1..]),
+        Some("decompile") if args.len() >= 2 => cmd_decompile(&args[1..]),
         Some("compile") if args.len() >= 2 => cmd_compile(&args[1..]),
         Some("blocks") if args.len() == 1 => {
             print!("{}", gdl_core::blocks::table());
@@ -154,10 +160,11 @@ struct Opts {
     out: Option<String>,
     into: Option<String>,
     force: bool,
+    raw: bool,
 }
 
 fn parse_opts(args: &[String]) -> Result<Opts, String> {
-    let mut o = Opts { pos: Vec::new(), out: None, into: None, force: false };
+    let mut o = Opts { pos: Vec::new(), out: None, into: None, force: false, raw: false };
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
@@ -171,6 +178,10 @@ fn parse_opts(args: &[String]) -> Result<Opts, String> {
             }
             "--force" => {
                 o.force = true;
+                i += 1;
+            }
+            "--raw" => {
+                o.raw = true;
                 i += 1;
             }
             a if a.starts_with('-') && a.len() > 1 => return Err(format!("unknown option {a}")),
@@ -219,20 +230,86 @@ fn cmd_convert(args: &[String]) -> Result<(), String> {
         return cmd_compile(args);
     }
     let bytes = read(input)?;
-    let project = gdl_core::project::Project::from_level(&bytes, &stem_of(input))?;
+    let (project, report) = if o.raw {
+        (gdl_core::project::Project::from_level(&bytes, &stem_of(input))?, None)
+    } else {
+        let (p, r) = gdl_core::project::Project::from_level_decompiled(&bytes, &stem_of(input))?;
+        (p, Some(r))
+    };
     let dest = match &o.out {
         Some(p) => PathBuf::from(p),
         None => sibling(input, format!("{}.gdlrust", stem_of(input))),
     };
     write_new(&dest, project.to_text()?.as_bytes(), o.force)?;
-    eprintln!(
-        "{} -> {}  ({} object(s) kept, header {} chars)",
-        input,
-        dest.display(),
-        project.objects.len(),
-        project.header.len()
-    );
-    eprintln!("edit the script section, then: gdl compile {}", dest.display());
+    match report {
+        Some(r) if r.verified => {
+            eprintln!("{} -> {}", input, dest.display());
+            eprintln!("{}", describe(&r));
+            eprintln!("the level is now code in the script section; edit it, then: gdl compile {}", dest.display());
+        }
+        Some(r) => {
+            eprintln!("{} -> {}", input, dest.display());
+            eprintln!(
+                "warning: couldn't turn this level into code that rebuilds it exactly ({} record(s) unreadable),\n\
+                 so its {} object(s) were kept as data instead. Nothing was lost.",
+                r.skipped,
+                project.objects.len()
+            );
+            eprintln!("edit the script section to add to the level, then: gdl compile {}", dest.display());
+        }
+        None => {
+            eprintln!(
+                "{} -> {}  ({} object(s) kept as data, header {} chars)",
+                input,
+                dest.display(),
+                project.objects.len(),
+                project.header.len()
+            );
+            eprintln!("edit the script section, then: gdl compile {}", dest.display());
+        }
+    }
+    Ok(())
+}
+
+fn describe(r: &gdl_core::decompile::Report) -> String {
+    let mut s = format!("{} object(s) written as code: {} readable", r.objects, r.readable);
+    if r.rects > 0 {
+        s.push_str(&format!(" (incl. {} rect() grid(s))", r.rects));
+    }
+    if r.generic > 0 {
+        s.push_str(&format!(", {} via obj()/trigger() + set()", r.generic));
+    }
+    if r.raw > 0 {
+        s.push_str(&format!(", {} fully raw", r.raw));
+    }
+    s.push_str("; checked by rebuilding the level from the code.");
+    s
+}
+
+fn cmd_decompile(args: &[String]) -> Result<(), String> {
+    let o = parse_opts(args)?;
+    if o.pos.len() != 1 {
+        return Err("decompile needs exactly one .gdlvl or .gdlrust file".into());
+    }
+    let input = &o.pos[0];
+    let records = if input.ends_with(".gdlrust") {
+        let p = gdl_core::project::Project::parse(&read_text(input)?)?;
+        if p.objects.is_empty() {
+            return Err("this project has no level objects to decompile (its level is already code in the script section)".into());
+        }
+        p.objects
+    } else {
+        gdl_core::project::Project::from_level(&read(input)?, &stem_of(input))?.objects
+    };
+    let d = gdl_core::decompile::decompile(&records, &stem_of(input));
+    match &o.out {
+        Some(path) => write_new(Path::new(path), d.script.as_bytes(), o.force)?,
+        None => print!("{}", d.script),
+    }
+    eprintln!("{}", describe(&d.report));
+    if !d.report.verified {
+        eprintln!("warning: the code does not rebuild every object exactly ({} unreadable record(s)); check the comments in it", d.report.skipped);
+    }
     Ok(())
 }
 

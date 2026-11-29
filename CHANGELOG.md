@@ -9,6 +9,12 @@
 - Constants for easing, item operators, comparisons, camera, gradient layers and blends.
 - Block catalog (`block()`, `rect()`, `B_*` constants), 92 entries; helpers `set_rotation`, `set_scale`, `flip_x`,
   `flip_y`, `set_z`, `set_color`, `set_detail_color`.
+- **Decompiler.** `gdl convert Level.gdlvl` now writes the level as readable gdl code (`block(...)`, trigger calls,
+  `add_group(...)`, `rect(...)`) in the project's script instead of raw object records. Each object is checked by running
+  its code, and the whole script is checked against the original objects; if that can't be proven the objects are kept as
+  data as before. `gdl convert --raw` keeps the old behaviour, and `gdl decompile` prints the code.
+- `nil` for a trigger argument leaves that property unset (the game omits defaults), so decompiled levels rebuild
+  exactly. `.gdlrust` gains optional `first_group` / `first_color` lines.
 - `.gdlrust` project format; `gdl new`, `gdl convert` (both directions) and `gdl compile`; `gdl run` accepts `.gdlrust`.
 - `group()`/`color()` skip ids already used by a project's imported objects.
 - Web editor: open/save/compile `.gdlrust`, unsaved-changes warning, shapes for spikes, slabs, orbs and pads,
