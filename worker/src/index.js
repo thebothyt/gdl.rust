@@ -2,12 +2,15 @@
 //
 //   GET  /             the editor page
 //   POST /api/preview  body = script text        -> JSON {ok, objects, lines, logs} or {ok:false, error}
+//                      optional query ?g=N&c=N: first group / colour id for group() / color()
 //   POST /api/base     multipart: file           -> JSON of the objects already in the level
 //   POST /api/check    body = script text        -> plain-text report
 //   POST /api/inspect  multipart: file           -> plain-text layout dump
 //   POST /api/objects  multipart: file           -> one line per object (id + raw properties)
 //   POST /api/patch    multipart: file + script  -> patched .gdlvl download
-//   POST /api/open     body = .gdlrust text      -> JSON {ok, name, script, header, objects}
+//   POST /api/decompile multipart: file, [name]  -> JSON {ok, project, name, script, objects, ...}:
+//                      a .gdlvl turned into a project whose script is readable code
+//   POST /api/open     body = .gdlrust text      -> JSON {ok, name, script, header, objects, next_group, next_color}
 //   POST /api/save     multipart: project, script, name, [file] -> .gdlrust text
 //   POST /api/compile  multipart: project, script, name, [file] -> compiled .gdlvl download
 //
@@ -16,14 +19,20 @@
 
 import wasmModule from "../pkg/gdl_wasm_bg.wasm";
 import {
-  initSync, check, patch, inspect, preview, base, objects, open_project, save_project, compile_project,
+  initSync, check, patch, inspect, preview_with, decompile_level, base, objects, open_project, save_project,
+  compile_project,
 } from "../pkg/gdl_wasm.js";
 import { PAGE, DEMO } from "./page.js";
 
 initSync({ module: wasmModule });
 
 const MAX_FILE = 10 * 1024 * 1024;
-const MAX_SCRIPT = 200 * 1024;
+// A decompiled level is a big script (about 60 bytes per object), so this is well above what hand
+// written code needs.
+const MAX_SCRIPT = 1024 * 1024;
+// Decompiling checks every object by running it, which costs CPU time. Larger levels are kept as
+// data (the CLI has no such limit).
+const MAX_DECOMPILE_OBJECTS = 5000;
 
 const html = PAGE.replace("__DEMO__", DEMO.replace(/&/g, "&amp;").replace(/</g, "&lt;"));
 
@@ -47,7 +56,7 @@ async function readProjectForm(request) {
     return typeof v === "string" ? v : "";
   };
   const script = field("script");
-  if (script.length > MAX_SCRIPT) throw new Error("script too large (200 KB max)");
+  if (script.length > MAX_SCRIPT) throw new Error("script too large (1 MB max)");
   const project = field("project");
   if (project.length > MAX_FILE) throw new Error("project too large (10 MB max)");
   const f = form.get("file");
@@ -62,13 +71,17 @@ async function readProjectForm(request) {
 
 async function readScript(request) {
   const s = await request.text();
-  if (s.length > MAX_SCRIPT) throw new Error("script too large (200 KB max)");
+  if (s.length > MAX_SCRIPT) throw new Error("script too large (1 MB max)");
   return s;
 }
 
 export default {
   async fetch(request) {
-    const { pathname } = new URL(request.url);
+    const { pathname, searchParams } = new URL(request.url);
+    const wholeNumber = (k) => {
+      const n = parseInt(searchParams.get(k) || "", 10);
+      return Number.isFinite(n) && n >= 1 && n < 1e9 ? n : 1;
+    };
     try {
       if (request.method === "GET" && pathname === "/") {
         return new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } });
@@ -77,7 +90,7 @@ export default {
 
       switch (pathname) {
         case "/api/preview":
-          return json(preview(await readScript(request)));
+          return json(preview_with(await readScript(request), wholeNumber("g"), wholeNumber("c")));
         case "/api/check":
           return text(check(await readScript(request)));
         case "/api/base":
@@ -90,7 +103,7 @@ export default {
           const form = await request.formData();
           const script = form.get("script");
           if (typeof script !== "string") throw new Error("no script");
-          if (script.length > MAX_SCRIPT) throw new Error("script too large (200 KB max)");
+          if (script.length > MAX_SCRIPT) throw new Error("script too large (1 MB max)");
           const out = patch(await readFile(form), script);
           return new Response(out, {
             headers: {
@@ -98,6 +111,13 @@ export default {
               "content-disposition": 'attachment; filename="level.patched.gdlvl"',
             },
           });
+        }
+        case "/api/decompile": {
+          const form = await request.formData();
+          const file = await readFile(form);
+          const n = form.get("name");
+          const name = (typeof n === "string" ? n : "").replace(/[^\w .-]/g, "").slice(0, 80) || "level";
+          return json(decompile_level(file, name, MAX_DECOMPILE_OBJECTS));
         }
         case "/api/open": {
           const t = await request.text();

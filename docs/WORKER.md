@@ -30,8 +30,18 @@ non-production branches (preview builds). The Worker needs the compiled `pkg/` f
   diamonds, dashed lines from a trigger to the objects in its group).
 - Tap an object to see its properties and highlight the script line that made it.
 - **Level file (.gdlvl)**: shows the level's existing objects underneath; *Patch & download* appends your script.
+- **Convert level to code**: turns the chosen `.gdlvl` into readable gdl code in the editor (`block(...)`, `move(...)`,
+  `rect(...)`, the same decompiler as `gdl convert`). The project it creates carries the level's wrapper, so after
+  *Save .gdlrust* (or straight away) *Compile* works **with no `.gdlvl` chosen**. The level file input is cleared after
+  converting, because patching the original with the code would add every object twice. Levels with more than 5,000
+  objects, or whose code can't be proven to rebuild the level exactly, are opened as data instead (with a note); the
+  `gdl convert` command has no such limit.
 - **Project (.gdlrust)**: open a project, *Save .gdlrust* to download it, *Compile* to download a level.
-  Choosing a `.gdlvl` and then saving makes a project from it.
+  Choosing a `.gdlvl` and then saving makes a project from it (objects kept as data; use *Convert level to code* for code).
+- **No level at all**: you can still write a script, see the preview and save a `.gdlrust`. Compiling needs somewhere to
+  write, so either choose a `.gdlvl` (your objects are added to it) or start from *Convert level to code*.
+- The preview starts `group()` / `color()` at the same ids that *Compile* will, so a project that already has objects
+  (or a decompiled level) previews the same groups it compiles to.
 
 ## Privacy
 
@@ -40,16 +50,18 @@ returned. The page warns before you close it with unsaved changes, because nothi
 
 ## API
 
-All endpoints are `POST`. Limits: 10 MB per file, 200 KB per script.
+All endpoints are `POST`. Limits: 10 MB per file, 1 MB per script (a decompiled level is a large script), and 5,000
+objects for `/api/decompile`, because decompiling checks every object by running it.
 
 | path | body | returns |
 |---|---|---|
-| `/api/preview` | script text | JSON `{ok, objects, lines, logs}` or `{ok:false, error}` |
+| `/api/preview` | script text; optional query `?g=N&c=N` (first group / colour id for `group()` / `color()`) | JSON `{ok, objects, lines, logs}` or `{ok:false, error}` |
 | `/api/check` | script text | plain-text report |
 | `/api/base` | multipart `file` (.gdlvl) | JSON of the level's objects |
 | `/api/inspect` | multipart `file` | layout dump |
 | `/api/objects` | multipart `file` | one line per object |
 | `/api/patch` | multipart `file` + `script` | patched `.gdlvl` download |
-| `/api/open` | `.gdlrust` text | JSON `{ok, name, script, header, objects, has_template}` |
+| `/api/decompile` | multipart `file` (.gdlvl), optional `name` | JSON `{ok, project, name, script, objects, next_group, next_color, decompiled, note, summary}`: `project` is the new `.gdlrust` text, `script` the code, `objects` empty when the level became code |
+| `/api/open` | `.gdlrust` text | JSON `{ok, name, script, header, objects, has_template, next_group, next_color}` |
 | `/api/save` | multipart `project`, `script`, `name`, optional `file` | `.gdlrust` text |
 | `/api/compile` | multipart `project`, `script`, `name`, optional `file` | compiled `.gdlvl` download |

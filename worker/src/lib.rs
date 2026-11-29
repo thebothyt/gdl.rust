@@ -36,6 +36,21 @@ pub fn preview(script: &str) -> String {
     gdl_core::preview_json(script)
 }
 
+/// Like `preview`, but `group()` / `color()` start at the given ids, so the picture matches what
+/// a project with objects (or a decompiled level) compiles to.
+#[wasm_bindgen]
+pub fn preview_with(script: &str, first_group: u32, first_color: u32) -> String {
+    gdl_core::preview_json_with(script, first_group, first_color)
+}
+
+/// Turn an uploaded .gdlvl into a new project whose script is readable gdl code. Returns JSON:
+/// {"ok":true,"project":"<.gdlrust text>","name","script","objects","next_group","next_color",
+/// "decompiled":bool,"note","summary"}. Levels over `max_objects` are kept as data instead.
+#[wasm_bindgen]
+pub fn decompile_level(file: &[u8], name: &str, max_objects: u32) -> String {
+    gdl_core::decompile_level_json(file, name, max_objects as usize)
+}
+
 /// Objects already in an uploaded .gdlvl, as JSON, for drawing under the script's objects.
 #[wasm_bindgen]
 pub fn base(file: &[u8]) -> String {

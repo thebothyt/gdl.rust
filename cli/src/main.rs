@@ -272,18 +272,7 @@ fn cmd_convert(args: &[String]) -> Result<(), String> {
 }
 
 fn describe(r: &gdl_core::decompile::Report) -> String {
-    let mut s = format!("{} object(s) written as code: {} readable", r.objects, r.readable);
-    if r.rects > 0 {
-        s.push_str(&format!(" (incl. {} rect() grid(s))", r.rects));
-    }
-    if r.generic > 0 {
-        s.push_str(&format!(", {} via obj()/trigger() + set()", r.generic));
-    }
-    if r.raw > 0 {
-        s.push_str(&format!(", {} fully raw", r.raw));
-    }
-    s.push_str("; checked by rebuilding the level from the code.");
-    s
+    r.summary()
 }
 
 fn cmd_decompile(args: &[String]) -> Result<(), String> {
