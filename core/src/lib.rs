@@ -6,6 +6,7 @@
 pub mod ast;
 pub mod blocks;
 pub mod codec;
+pub mod decompile;
 pub mod interp;
 pub mod lexer;
 pub mod level;
@@ -53,6 +54,13 @@ pub fn level_to_project(file: &[u8], name: &str) -> Result<String, String> {
     project::Project::from_level(file, name)?.to_text()
 }
 
+/// Convert a `.gdlvl` file into `.gdlrust` text whose script is readable gdl code
+/// (`block(...)`, `move(...)`, `rect(...)`) instead of raw object records. Falls back to keeping
+/// the raw objects if the code can't be proven to rebuild the level exactly.
+pub fn level_to_project_decompiled(file: &[u8], name: &str) -> Result<String, String> {
+    project::Project::from_level_decompiled(file, name)?.0.to_text()
+}
+
 /// Compile `.gdlrust` text back into `.gdlvl` bytes.
 pub fn compile_project(text: &str) -> Result<Vec<u8>, String> {
     Ok(project::Project::parse(text)?.compile()?.bytes)
@@ -87,6 +95,31 @@ mod example_tests {
             let out = crate::run(src).unwrap_or_else(|e| panic!("{name}: {e}"));
             assert!(!out.objects.is_empty(), "{name} made no objects");
         }
+    }
+
+    #[test]
+    fn sample_level_decompiles_and_round_trips() {
+        let level = include_bytes!("../../examples/sample.gdlvl");
+        let text = crate::level_to_project_decompiled(level, "sample").unwrap();
+        // the script holds code, and the objects now live in it
+        assert!(text.contains("// Decompiled from"), "{text}");
+        let p = crate::project::Project::parse(&text).unwrap();
+        assert!(p.objects.is_empty(), "{text}");
+        let back = crate::compile_project(&text).unwrap();
+        let (h1, o1) = crate::codec::level_objects(level).unwrap();
+        let (h2, o2) = crate::codec::level_objects(&back).unwrap();
+        assert_eq!(h1, h2);
+        // same objects with the same properties (key order inside a record may differ)
+        let norm = |s: &str| -> Vec<std::collections::BTreeMap<String, String>> {
+            s.split(';')
+                .filter(|r| !r.is_empty())
+                .map(|r| {
+                    let parts: Vec<&str> = r.split(',').collect();
+                    parts.chunks(2).map(|kv| (kv[0].to_string(), kv[1].to_string())).collect()
+                })
+                .collect()
+        };
+        assert_eq!(norm(&o1), norm(&o2));
     }
 
     #[test]

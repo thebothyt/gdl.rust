@@ -19,8 +19,9 @@ move(150, 75, door, 0, 180, 1.5, easing = EASE_IN_OUT)     // and slide it away
 - **Named options** for the long tail of trigger settings: `move(0, 0, 1, 0, 60, 2, easing = EASE_OUT)`.
 - **92 named blocks and objects** (`block("spike", x, y)`, `rect(B_BASIC, x, y, 4, 3)`). [Block list](docs/BLOCKS.md).
 - **Any other trigger or property** via `trigger(id, x, y)` and `set(handle, key, value)`.
-- **`.gdlrust` projects**: one plain-text file with your script, the level's objects and its wrapper.
-  Convert a `.gdlvl` into a `.gdlrust`, edit, and compile it back. [Format](docs/GDLRUST_FORMAT.md).
+- **`.gdlrust` projects**: one plain-text file with your script and the level's wrapper. Convert a `.gdlvl` into a
+  `.gdlrust` and the whole level comes out as **readable code** (`block("brick", 300, 15)`, `move(...)`,
+  `rect(...)`), not raw records. Edit it and compile it back. [Format](docs/GDLRUST_FORMAT.md).
 - **Live preview editor** that runs in a browser (and on Cloudflare Workers) and redraws as you type.
 - **Zero dependencies** in the core. Runs as a CLI and as WebAssembly.
 
@@ -49,10 +50,23 @@ Or run without installing: `cargo run -p gdl -- <command>`.
 gdl convert MyLevel.gdlvl          # -> MyLevel.gdlrust  (your original is untouched)
 ```
 
-**2. Open `MyLevel.gdlrust` and write code in its `%%% script` section**
+The level is decompiled into code. You get something like this under `%%% script`:
+
+```
+rect(B_BASIC, 15, 15, 40, 1)                                  // the floor
+let o40 = block("brick", 300, 45)
+add_group(o40, 7)
+move(330, 75, 7, 0, 90, 1, easing = EASE_IN_OUT)
+toggle(360, 75, 7, nil)                                       // nil = property left unset, as in the level
+```
+
+(`gdl convert --raw` keeps the objects as data instead; `gdl decompile MyLevel.gdlvl` just prints the code.)
+
+**2. Edit that code, or add your own**
 
 ```
 %%% script
+...
 let g = group()                     // gets a group the level isn't already using
 for i in 0..5 { add_group(block("basic", 300 + i * 30, 15), g) }
 move(240, 45, g, 0, 90, 1, easing = EASE_IN_OUT)
@@ -79,7 +93,8 @@ to a level, and `gdl new MyProject` makes an empty `.gdlrust` you can compile `-
 |---|---|
 | `gdl run <script.gdl \| project.gdlrust>` | run a script, print its objects |
 | `gdl new <name>` | create `<name>.gdlrust` with a starter script |
-| `gdl convert <level.gdlvl>` | `.gdlvl` to `.gdlrust` (and `.gdlrust` to `.gdlvl`) |
+| `gdl convert <level.gdlvl> [--raw]` | `.gdlvl` to `.gdlrust` with the level as readable code (`--raw`: keep objects as data); `.gdlrust` to `.gdlvl` |
+| `gdl decompile <level.gdlvl \| project.gdlrust>` | print a level's objects as gdl code |
 | `gdl compile <project.gdlrust> [--into level.gdlvl]` | run the script and write a level |
 | `gdl patch <level.gdlvl> <script.gdl>` | append a script's objects to a level |
 | `gdl inspect <level.gdlvl>` | show how a level file is wrapped and encoded |

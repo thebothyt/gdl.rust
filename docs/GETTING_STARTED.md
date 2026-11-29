@@ -30,7 +30,16 @@ files directly.
 gdl convert MyLevel.gdlvl         # writes MyLevel.gdlrust
 ```
 
-Open `MyLevel.gdlrust` in any editor and write your code under `%%% script`. See the [language guide](LANGUAGE.md).
+The whole level is turned into readable gdl code under `%%% script`: `block(...)`, trigger calls such as `move(...)`,
+`add_group(...)`, and `rect(...)` for grids of identical blocks. Edit it like any other script, add your own code, or
+delete parts of it to remove those objects from the level. See the [language guide](LANGUAGE.md).
+
+Before it keeps the code, `gdl` runs it and checks that it rebuilds exactly the same objects. If it can't prove that, it
+keeps the objects as data instead (the old behaviour) and tells you. `gdl convert --raw` always keeps them as data, and
+`gdl decompile MyLevel.gdlvl` prints the code without making a project.
+
+Once converted, the `.gdlrust` file is all you need: it carries the level's wrapper, so you can rewrite or add to the
+level and compile it with no `.gdlvl` at hand.
 
 ## 5. Run, compile, import
 

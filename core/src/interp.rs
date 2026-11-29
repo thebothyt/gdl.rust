@@ -23,7 +23,7 @@ pub fn is_builtin(name: &str) -> bool {
 // Property keys, available in scripts as P_<NAME>. Cross-checked against the property
 // tables in SPWN (constants.spwn) and the gdlib crate (lookup.rs). Item/counter keys
 // (77, 78, 80, 95) are from SPWN's 2.1-era table; verify them on 2.2 with `gdl objects`.
-const PROPS: &[(&str, u32)] = &[
+pub const PROPS: &[(&str, u32)] = &[
     ("OBJ_ID", 1), ("X", 2), ("Y", 3), ("FLIP_X", 4), ("FLIP_Y", 5), ("ROTATION", 6),
     ("RED", 7), ("GREEN", 8), ("BLUE", 9), ("DURATION", 10), ("TOUCH_TRIGGERED", 11),
     ("PLAYER_COLOR_1", 15), ("PLAYER_COLOR_2", 16), ("BLENDING", 17), ("EDITOR_LAYER_1", 20),
@@ -41,7 +41,7 @@ const PROPS: &[(&str, u32)] = &[
 ];
 
 // Object IDs, available in scripts as ID_<NAME> (from SPWN's constants.spwn).
-const IDS: &[(&str, u32)] = &[
+pub const IDS: &[(&str, u32)] = &[
     ("MOVE", 901), ("ROTATE", 1346), ("ANIMATE", 1585), ("PULSE", 1006), ("COUNT", 1611),
     ("ALPHA", 1007), ("TOGGLE", 1049), ("FOLLOW", 1347), ("SPAWN", 1268), ("STOP", 1616),
     ("TOUCH", 1595), ("INSTANT_COUNT", 1811), ("ON_DEATH", 1812), ("FOLLOW_PLAYER_Y", 1814),
@@ -524,6 +524,12 @@ impl Interp {
         };
         for (i, a) in def.args.iter().enumerate() {
             match &slots[i + 2].1 {
+                // `nil` means "leave this property unset": the game omits properties that are at
+                // their default, so decompiled levels need a way to say so exactly. It also
+                // removes a default the table would otherwise write for this key.
+                Some(Value::Nil) => {
+                    props.retain(|(k, _)| *k != a.key);
+                }
                 Some(v) => {
                     if let Some((k, val)) = a.also {
                         props.push((k, val.to_string()));
@@ -1016,6 +1022,21 @@ mod tests {
     fn object_helpers() {
         let o = run("let b = block(\"basic\", 0, 0)\nset_rotation(b, 90)\nset_scale(b, 0.5)\nflip_x(b)\nset_z(b, 3, 2)\nset_color(b, 5)").unwrap();
         assert_eq!(o.objects_string(), "1,1,2,0,3,0,4,1,6,90,21,5,24,3,25,2,32,0.5;");
+    }
+
+    #[test]
+    fn nil_leaves_a_property_unset() {
+        // a required argument given nil is simply left out of the object
+        let o = run("toggle(0, 0, 4, nil)").unwrap();
+        assert_eq!(o.objects_string(), "1,1049,2,0,3,0,36,1,51,4;");
+        // nil on a defaulted key removes the default the table would write
+        let o = run("pickup(0, 0, 1, 2, modifier = nil)").unwrap();
+        assert_eq!(o.objects_string(), "1,1817,2,0,3,0,36,1,77,2,80,1;");
+        // and it also drops the item type that an item argument implies
+        let o = run("item_compare(0, 0, 1, 2, CMP_EQ, 0, 0, type1 = nil)").unwrap();
+        assert!(!o.objects_string().contains(",476,"), "{}", o.objects_string());
+        // x and y are never optional
+        assert!(run("toggle(nil, 0, 4, true)").is_err());
     }
 
     #[test]
