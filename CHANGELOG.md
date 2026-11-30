@@ -13,6 +13,12 @@
   `add_group(...)`, `rect(...)`) in the project's script instead of raw object records. Each object is checked by running
   its code, and the whole script is checked against the original objects; if that can't be proven the objects are kept as
   data as before. `gdl convert --raw` keeps the old behaviour, and `gdl decompile` prints the code.
+- **Editor drawing.** Objects are drawn by shape and size instead of all as 30 x 30 squares: hitboxes for gameplay
+  objects, name rules for the rest (circles, particles, gears, slopes, spikes, slabs, portals, pads), plus each object's
+  scale, rotation and flips. Named portals, pads and orbs are labelled with their name instead of being drawn as
+  trigger diamonds with a bare id (the unlinked blue teleport portal was one). The grid has a darker line every 10
+  blocks, labelled in units, and hovering shows the exact coordinates. New `geometry` module in the core; the
+  generator also reads the hitbox table.
 - **Every trigger and (nearly) every block.** 84 more triggers are wrapped (129 in all: shaders, area / enter /
   edit-area effects, keyframes, advanced follow, particles, UI, events and more) and about 3,900 objects have names, so
   `gdl convert` no longer leaves bare ids: on 37 real levels (about 700,000 objects) 98% of objects became readable calls,
