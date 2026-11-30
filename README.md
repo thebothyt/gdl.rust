@@ -134,6 +134,7 @@ processed in memory and returned. Your project lives in the `.gdlrust` file you 
 | [Trigger reference](docs/TRIGGERS.md) | every wrapped trigger, argument and constant (generated) |
 | [Block reference](docs/BLOCKS.md) | the hand-written block names (generated) |
 | [Object names](docs/OBJECTS.md) | every named object, about 3,900 (generated) |
+| [Using it with an AI](docs/USING_WITH_AI.md) | what to give an AI assistant, and what to check |
 | [.gdlrust format](docs/GDLRUST_FORMAT.md) | the project file, byte for byte |
 | [Cloudflare Worker](docs/WORKER.md) | running and deploying the web editor |
 | [Examples](examples/) | runnable scripts: `blocks.gdl`, `triggers.gdl`, `demo.gdl` |

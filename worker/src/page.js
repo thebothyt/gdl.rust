@@ -46,7 +46,7 @@ export const PAGE = String.raw`<!doctype html>
   <button id="decomp">Convert level to code</button>
 </div>
 <div class="row">
-  <label>Project (.gdlrust): <input type="file" id="proj" accept=".gdlrust,text/plain"></label>
+  <label>Project (.gdlrust): <input type="file" id="proj" accept=".gdlrust,.txt,text/plain"></label>
   <button id="saveproj">Save .gdlrust</button>
   <button id="compile">Compile &rarr; .gdlvl</button>
 </div>
@@ -376,7 +376,7 @@ export const PAGE = String.raw`<!doctype html>
     f.text().then(function (t) {
       return fetch("/api/open", { method: "POST", body: t }).then(function (r) { return r.json(); }).then(function (j) {
         if (!j.ok) { show("error: " + j.error); return; }
-        projectText = t; projectName = (j.name || f.name.replace(/\.gdlrust$/i, "")).replace(/[^\w .-]/g, "") || "project";
+        projectText = t; projectName = (j.name || f.name.replace(/(\.gdlrust)?(\.txt)?$/i, "")).replace(/[^\w .-]/g, "") || "project";
         scriptEl.value = j.script; base = parseObjects(j.objects, "base"); dirty = false;
         nextGroup = j.next_group || 1; nextColor = j.next_color || 1;
         show("Opened " + f.name + ": " + base.length + " object(s) already in the level, plus your script.");
@@ -411,7 +411,9 @@ export const PAGE = String.raw`<!doctype html>
       return r.text().then(function (t) {
         if (!r.ok) { show("error: " + t); return; }
         projectText = t; dirty = false;
-        download(new Blob([t], { type: "text/plain" }), projectName + ".gdlrust");
+        // Not text/plain: some browsers and phones then add ".txt" to the name, because the type says it is
+        // a text file and they don't know ".gdlrust". A generic binary type keeps the name as it is.
+        download(new Blob([t], { type: "application/octet-stream" }), projectName + ".gdlrust");
         show("Saved " + projectName + ".gdlrust");
       });
     });
