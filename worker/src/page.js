@@ -17,8 +17,8 @@ export const PAGE = String.raw`<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>gdl editor</title>
 <style>
-  :root { color-scheme: light dark; --bg: #fff; --fg: #111; --panel: #f2f2f4; --grid: #00000014; --base: #8a8f99; --mine: #2f7bff; --trig: #ff9f1c; --sel: #e5195f; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #15161a; --fg: #eee; --panel: #22242b; --grid: #ffffff14; --base: #7b808c; --mine: #5b9bff; } }
+  :root { color-scheme: light dark; --bg: #fff; --fg: #111; --panel: #f2f2f4; --grid: #00000014; --gridm: #00000033; --base: #8a8f99; --mine: #2f7bff; --trig: #ff9f1c; --sel: #e5195f; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #15161a; --fg: #eee; --panel: #22242b; --grid: #ffffff14; --gridm: #ffffff30; --base: #7b808c; --mine: #5b9bff; } }
   * { box-sizing: border-box; }
   body { font: 16px/1.4 system-ui, sans-serif; margin: 0; padding: 12px 16px 24px; max-width: 900px; margin-inline: auto; background: var(--bg); color: var(--fg); }
   h1 { font-size: 20px; margin: 4px 0 10px; }
@@ -30,6 +30,7 @@ export const PAGE = String.raw`<!doctype html>
   canvas { display: block; width: 100%; height: 340px; touch-action: none; cursor: grab; }
   #legend { font-size: 13px; opacity: .85; margin: 0 0 4px; }
   #legend i { display: inline-block; width: 10px; height: 10px; margin: 0 4px 0 10px; vertical-align: -1px; border-radius: 2px; }
+  #coord { position: absolute; left: 8px; bottom: 6px; font: 12px/1.3 ui-monospace, monospace; background: var(--bg); opacity: .85; padding: 1px 6px; border-radius: 4px; pointer-events: none; }
   #zoom { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 4px; }
   #zoom button { margin: 0; padding: 4px 10px; font-size: 18px; line-height: 1; }
   .note { font-size: 13px; opacity: .8; margin: 2px 0 8px; }
@@ -57,9 +58,10 @@ export const PAGE = String.raw`<!doctype html>
   <button id="patch">Patch &amp; download</button>
 </div>
 
-<p id="legend"><i style="background:var(--base)"></i>already in level<i style="background:var(--mine)"></i>from your script<i style="background:var(--trig)"></i>trigger<i style="background:var(--sel)"></i>selected</p>
+<p id="legend"><i style="background:var(--base)"></i>already in level<i style="background:var(--mine)"></i>from your script<i style="background:var(--trig)"></i>trigger<i style="background:var(--sel)"></i>selected &nbsp;|&nbsp; grid: 1 square = 1 block = 30 units, darker line every 10 blocks (300 units)</p>
 <div id="view">
   <canvas id="cv"></canvas>
+  <div id="coord"></div>
   <div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button><button id="fit" aria-label="Fit" style="font-size:13px">fit</button></div>
 </div>
 <div id="info">Tap an object to see its properties and the script line that made it. Drag to pan, pinch or use +/&minus; to zoom.</div>
@@ -84,9 +86,11 @@ export const PAGE = String.raw`<!doctype html>
     1935: "TIMEWARP", 3606: "BGSPEED", 3600: "END", 2067: "SCALE", 1917: "REVERSE" };
   for (var tid in OBJ.triggers) if (NAMES[tid] === undefined) NAMES[tid] = OBJ.triggers[tid];
 
-  // ---- shapes for common non-trigger objects (everything else is a square) ----
-  var SPIKES = { 8: 1, 39: 1, 103: 1, 144: 1, 145: 1 }, SLABS = { 40: 1, 68: 1, 147: 1 },
-      ORBS = { 36: 1, 84: 1, 141: 1 }, PADS = { 35: 1, 67: 1, 140: 1 };
+  // ---- shapes: OBJ.shapes[id] = [shape, width, height, sitsOnBottom] for every object that is not a
+  // plain 30 x 30 square (from the Rust core: hitbox table for gameplay objects, names for the rest) ----
+  var SQUARE = ["rect", 30, 30, 0];
+  function shapeOf(id) { return OBJ.shapes[id] || SQUARE; }
+  function pretty(id) { return (OBJ.names[id] || String(id)).replace(/_/g, " "); }
 
   function show(t) { out.textContent = t; }
   function setStatus(t, bad) { status.textContent = t; status.style.color = bad ? "#e5195f" : ""; }
@@ -101,7 +105,9 @@ export const PAGE = String.raw`<!doctype html>
       for (var j = 0; j + 1 < p.length; j += 2) o.props[p[j]] = p[j + 1];
       o.id = parseInt(o.props["1"], 10); o.x = parseFloat(o.props["2"]); o.y = parseFloat(o.props["3"]);
       if (!isFinite(o.x) || !isFinite(o.y)) continue;
-      o.trigger = o.props["36"] === "1" || NAMES[o.id] !== undefined;
+      // a trigger is drawn as a diamond: the wrapped triggers, and unknown objects with the interactive
+      // flag. Named portals, pads and orbs also carry that flag but are drawn as what they are.
+      o.trigger = NAMES[o.id] !== undefined || (o.props["36"] === "1" && !OBJ.names[o.id] && !OBJ.shapes[o.id]);
       o.groups = o.props["57"] ? o.props["57"].split(".") : [];
       o.target = o.props["51"] || null;
       res.push(o);
@@ -135,9 +141,19 @@ export const PAGE = String.raw`<!doctype html>
 
   function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
 
+  function num(v, dflt) { var n = parseFloat(v); return isFinite(n) ? n : dflt; }
+
+  // The size an object is drawn at, in level units: its shape's natural size times its own scale
+  // properties (32 = scale, 128 = scale x, 129 = scale y).
+  function sizeOf(o) {
+    var g = shapeOf(o.id), k = num(o.props["32"], 1), sx = num(o.props["128"], 1), sy = num(o.props["129"], 1);
+    return [Math.abs(g[1] * k * sx), Math.abs(g[2] * k * sy)];
+  }
+
   function drawObj(o, color, isSel) {
-    var p = toScreen(o.x, o.y), half = 15 * cam.s, sz = Math.max(2, half * 2 - 1);
-    if (p[0] < -sz || p[1] < -sz || p[0] > W() + sz || p[1] > H() + sz) return;
+    var p = toScreen(o.x, o.y), half = 15 * cam.s, g = shapeOf(o.id), sz = sizeOf(o);
+    var reach = Math.max(sz[0], sz[1]) * cam.s;
+    if (p[0] < -reach || p[1] < -reach || p[0] > W() + reach || p[1] > H() + reach) return;
     ctx.fillStyle = color; ctx.strokeStyle = color;
     if (o.trigger) {
       var r = Math.max(3, half * 0.8);
@@ -146,17 +162,27 @@ export const PAGE = String.raw`<!doctype html>
       if (cam.s > 0.5) { ctx.font = "10px system-ui"; ctx.fillStyle = css("--fg"); ctx.textAlign = "center"; ctx.fillText(NAMES[o.id] || String(o.id), p[0], p[1] - r - 3); }
     } else {
       ctx.globalAlpha = o.src === "base" ? 0.55 : 0.9;
-      var rot = (parseFloat(o.props["6"]) || 0) * Math.PI / 180, h2 = sz / 2;
+      var rot = num(o.props["6"], 0) * Math.PI / 180;
+      var w = Math.max(2, sz[0] * cam.s), h = Math.max(2, sz[1] * cam.s);
+      // objects that sit on the floor of their cell (slabs, pads, small spikes) are centred lower
+      var cy = g[3] ? half - h / 2 : 0;
       ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(rot);
-      if (SPIKES[o.id]) { ctx.beginPath(); ctx.moveTo(-h2, h2); ctx.lineTo(0, -h2); ctx.lineTo(h2, h2); ctx.closePath(); ctx.fill(); }
-      else if (SLABS[o.id]) ctx.fillRect(-h2, 0, sz, h2);
-      else if (ORBS[o.id]) { ctx.beginPath(); ctx.arc(0, 0, h2 * 0.7, 0, 6.2832); ctx.fill(); }
-      else if (PADS[o.id]) ctx.fillRect(-h2, h2 * 0.5, sz, h2 * 0.5);
-      else ctx.fillRect(-h2, -h2, sz, sz);
+      ctx.scale(o.props["4"] === "1" ? -1 : 1, o.props["5"] === "1" ? -1 : 1);
+      if (g[0] === "circle") { ctx.beginPath(); ctx.ellipse(0, cy, w / 2, h / 2, 0, 0, 6.2832); ctx.fill(); }
+      else if (g[0] === "spike") { ctx.beginPath(); ctx.moveTo(-w / 2, cy + h / 2); ctx.lineTo(0, cy - h / 2); ctx.lineTo(w / 2, cy + h / 2); ctx.closePath(); ctx.fill(); }
+      else if (g[0] === "slope") { ctx.beginPath(); ctx.moveTo(-w / 2, cy + h / 2); ctx.lineTo(w / 2, cy + h / 2); ctx.lineTo(w / 2, cy - h / 2); ctx.closePath(); ctx.fill(); }
+      else if (g[0] === "portal") { ctx.globalAlpha *= 0.5; ctx.fillRect(-w / 2, cy - h / 2, w, h); ctx.globalAlpha *= 2; ctx.lineWidth = 2; ctx.strokeRect(-w / 2, cy - h / 2, w, h); }
+      else if (g[0] === "pad") ctx.fillRect(-w / 2, cy - h / 2, w, h);
+      else ctx.fillRect(-w / 2, cy - h / 2, g[1] === 30 && g[2] === 30 && w > 4 ? w - 1 : w, g[1] === 30 && g[2] === 30 && h > 4 ? h - 1 : h);
       ctx.restore();
       ctx.globalAlpha = 1;
+      // name the interactive objects (portals, pads, orbs, pickups) so they can be told apart
+      if (o.props["36"] === "1" && OBJ.names[o.id] && cam.s > 0.6) {
+        ctx.font = "10px system-ui"; ctx.fillStyle = css("--fg"); ctx.textAlign = "center";
+        ctx.fillText(pretty(o.id), p[0], p[1] - Math.max(h, 2 * half) / 2 - 3);
+      }
     }
-    if (isSel) { ctx.lineWidth = 2; ctx.strokeStyle = css("--sel"); ctx.strokeRect(p[0] - half, p[1] - half, half * 2, half * 2); }
+    if (isSel) { var bw = Math.max(half * 2, sz[0] * cam.s), bh = Math.max(half * 2, sz[1] * cam.s); ctx.lineWidth = 2; ctx.strokeStyle = css("--sel"); ctx.strokeRect(p[0] - bw / 2, p[1] - bh / 2, bw, bh); }
   }
 
   function draw() {
@@ -169,6 +195,19 @@ export const PAGE = String.raw`<!doctype html>
       for (var x = gx; (x - cam.x) * cam.s < w; x += 30) { var sx = Math.round((x - cam.x) * cam.s) + 0.5; ctx.moveTo(sx, 0); ctx.lineTo(sx, h); }
       for (var y = gy; (y - cam.y) * cam.s < h; y += 30) { var sy = Math.round(h - (y - cam.y) * cam.s) + 0.5; ctx.moveTo(0, sy); ctx.lineTo(w, sy); }
       ctx.stroke();
+    }
+    // a darker line every 10 blocks (300 units), labelled in units, so distances can be read off
+    var major = 300 * cam.s;
+    if (major > 24) {
+      ctx.strokeStyle = css("--gridm"); ctx.lineWidth = 1; ctx.beginPath();
+      var mx = Math.floor(cam.x / 300) * 300, my = Math.floor(cam.y / 300) * 300;
+      for (var x2 = mx; (x2 - cam.x) * cam.s < w; x2 += 300) { var sx2 = Math.round((x2 - cam.x) * cam.s) + 0.5; ctx.moveTo(sx2, 0); ctx.lineTo(sx2, h); }
+      for (var y2 = my; (y2 - cam.y) * cam.s < h; y2 += 300) { var sy2 = Math.round(h - (y2 - cam.y) * cam.s) + 0.5; ctx.moveTo(0, sy2); ctx.lineTo(w, sy2); }
+      ctx.stroke();
+      ctx.font = "10px ui-monospace, monospace"; ctx.fillStyle = css("--fg"); ctx.globalAlpha = 0.55; ctx.textAlign = "left";
+      for (var x3 = mx; (x3 - cam.x) * cam.s < w; x3 += 300) ctx.fillText(String(x3), Math.round((x3 - cam.x) * cam.s) + 3, 11);
+      for (var y3 = my; (y3 - cam.y) * cam.s < h; y3 += 300) if (y3 !== 0) ctx.fillText(String(y3), 3, Math.round(h - (y3 - cam.y) * cam.s) - 3);
+      ctx.globalAlpha = 1;
     }
     // ground line (y = 0 is the floor in the editor's coordinates)
     ctx.strokeStyle = css("--fg"); ctx.globalAlpha = 0.4; ctx.beginPath();
@@ -226,7 +265,14 @@ export const PAGE = String.raw`<!doctype html>
   var ptrs = {}, moved = 0, lastDist = 0;
   function pos(e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
   cv.addEventListener("pointerdown", function (e) { cv.setPointerCapture(e.pointerId); ptrs[e.pointerId] = pos(e); moved = 0; lastDist = 0; cv.style.cursor = "grabbing"; });
+  var coord = $("coord");
+  function showCoord(e) {
+    var p = pos(e), w = toWorld(p[0], p[1]);
+    coord.textContent = "x " + Math.round(w[0]) + "  y " + Math.round(w[1]) + "   block (" + Math.floor(w[0] / 30) + ", " + Math.floor(w[1] / 30) + ")";
+  }
+  cv.addEventListener("pointerleave", function () { coord.textContent = ""; });
   cv.addEventListener("pointermove", function (e) {
+    showCoord(e);
     if (!ptrs[e.pointerId]) return;
     var prev = ptrs[e.pointerId], cur = pos(e), ids = Object.keys(ptrs);
     if (ids.length === 1) {

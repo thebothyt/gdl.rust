@@ -38,6 +38,18 @@ non-production branches (preview builds). The Worker needs the compiled `pkg/` f
   `gdl convert` command has no such limit.
 - **Project (.gdlrust)**: open a project, *Save .gdlrust* to download it, *Compile* to download a level.
   Choosing a `.gdlvl` and then saving makes a project from it (objects kept as data; use *Convert level to code* for code).
+- **Shapes and sizes**: objects are drawn as what they are, not all as squares. Gameplay objects use their real
+  hitbox from the community tables (blocks and slabs as rectangles of that size, slopes and spikes as triangles,
+  sawblades and orbs as circles, pads low in their cell, portals tall at 34 x 86). Everything else is classified by
+  the words in its name: `pulsing_circle`, `glow_ball_particle` and `large_colored_gear` are round,
+  `wavy_black_slope` is a slope, and so on; anything unrecognised is a 30 x 30 square. An object's own **scale**
+  (properties 32, 128, 129), **rotation** and **flips** are applied. This is an approximation of the art, not the
+  game's renderer: the real sprite sizes of decorations aren't in any data this tool uses, so a decoration is drawn at
+  its natural 30 units, then scaled.
+- **Named portals, pads, orbs and pickups**: objects that carry the interactive flag are labelled with their name when
+  you zoom in, and are only drawn as trigger diamonds if they really are triggers.
+- **Grid and coordinates**: each square is one block (30 units); a darker line every 10 blocks (300 units) is labelled
+  in units. Hovering shows `x`, `y` and the block the pointer is in, so positions can be read off exactly.
 - **Labels**: every wrapped trigger (all 129, not just the hand-written ones) is drawn as a labelled diamond, and tapping
   an object shows its name, e.g. `id 2905 (shader_shockwave...)`. The names come from the Rust core, so they match the
   command line tool.

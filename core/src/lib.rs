@@ -7,6 +7,7 @@ pub mod ast;
 pub mod blocks;
 pub mod codec;
 pub mod decompile;
+pub mod geometry;
 pub mod objects_data;
 pub mod interp;
 pub mod lexer;
@@ -81,8 +82,9 @@ pub fn run_with_limits(
 /// Scripts longer than this many bytes are run statement by statement when they allow it.
 const STREAM_ABOVE: usize = 4 * 1024 * 1024;
 
-/// For the web editor: JSON `{"triggers": {id: "LABEL"}, "names": {id: "name"}}` with a short label
-/// for every wrapped trigger and the script name of every object the tool knows.
+/// For the web editor: JSON `{"triggers": {id: "LABEL"}, "names": {id: "name"}, "shapes": {id:
+/// [shape, w, h, bottom]}}`: a short label for every wrapped trigger, the script name of every object
+/// the tool knows, and how to draw each object that isn't a plain 30 x 30 square (see [`geometry`]).
 pub fn object_names_json() -> String {
     let mut s = String::from("{\"triggers\":{");
     for (i, d) in triggers::all().enumerate() {
@@ -98,6 +100,13 @@ pub fn object_names_json() -> String {
             s.push(',');
         }
         s.push_str(&format!("\"{id}\":{}", level::json_escape(name)));
+    }
+    s.push_str("},\"shapes\":{");
+    for (i, (id, g)) in geometry::non_default().into_iter().enumerate() {
+        if i > 0 {
+            s.push(',');
+        }
+        s.push_str(&format!("\"{id}\":[\"{}\",{},{},{}]", g.shape.as_str(), g.w, g.h, g.bottom as u8));
     }
     s.push_str("}}");
     s
@@ -233,6 +242,10 @@ mod example_tests {
     fn object_names_json_names_every_trigger_and_block() {
         let j = crate::object_names_json();
         assert!(j.starts_with("{\"triggers\":{") && j.ends_with("}}"), "{}", &j[..60]);
+        // the unlinked blue teleport portal: named, and drawn as a tall portal, not a square
+        assert!(j.contains("\"2902\":\"unlinked_blue_teleport_portal\""));
+        assert!(j.contains("\"2902\":[\"portal\",34,86,0]"), "portal shape missing");
+        assert!(j.contains("\"36\":[\"circle\",30,30,0]"), "orb shape missing");
         // generated triggers get a label too, and plain objects a name
         assert!(j.contains("\"2905\":\"SHADER_SHOCK\""), "shockwave label missing");
         assert!(j.contains("\"1\":\"basic\""));
