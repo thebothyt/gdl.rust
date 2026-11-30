@@ -39,25 +39,25 @@ pub struct Def {
     pub fixed: &'static [(u32, &'static str)],
 }
 
-const fn req(name: &'static str, key: u32, doc: &'static str) -> Arg {
+pub(crate) const fn req(name: &'static str, key: u32, doc: &'static str) -> Arg {
     Arg { name, key, kind: K::Num, optional: false, also: None, doc }
 }
-const fn reqb(name: &'static str, key: u32, doc: &'static str) -> Arg {
+pub(crate) const fn reqb(name: &'static str, key: u32, doc: &'static str) -> Arg {
     Arg { name, key, kind: K::Bool, optional: false, also: None, doc }
 }
-const fn opt(name: &'static str, key: u32, doc: &'static str) -> Arg {
+pub(crate) const fn opt(name: &'static str, key: u32, doc: &'static str) -> Arg {
     Arg { name, key, kind: K::Num, optional: true, also: None, doc }
 }
-const fn flag(name: &'static str, key: u32, doc: &'static str) -> Arg {
+pub(crate) const fn flag(name: &'static str, key: u32, doc: &'static str) -> Arg {
     Arg { name, key, kind: K::Bool, optional: true, also: None, doc }
 }
-const fn txt(name: &'static str, key: u32, doc: &'static str) -> Arg {
+pub(crate) const fn txt(name: &'static str, key: u32, doc: &'static str) -> Arg {
     Arg { name, key, kind: K::Str, optional: true, also: None, doc }
 }
-const fn reqi(name: &'static str, key: u32, type_key: u32, doc: &'static str) -> Arg {
+pub(crate) const fn reqi(name: &'static str, key: u32, type_key: u32, doc: &'static str) -> Arg {
     Arg { name, key, kind: K::Num, optional: false, also: Some((type_key, "1")), doc }
 }
-const fn item(name: &'static str, key: u32, type_key: u32, doc: &'static str) -> Arg {
+pub(crate) const fn item(name: &'static str, key: u32, type_key: u32, doc: &'static str) -> Arg {
     Arg { name, key, kind: K::Num, optional: true, also: Some((type_key, "1")), doc }
 }
 
@@ -311,8 +311,18 @@ pub static TRIGGERS: &[Def] = &[
     Def { name: "reverse_gameplay", id: 1917, doc: "Reverse gameplay direction.", fixed: &[], args: &[] },
 ];
 
+/// Every trigger: the hand-written ones first, then the ones generated from community data.
+pub fn all() -> impl Iterator<Item = &'static Def> {
+    TRIGGERS.iter().chain(crate::objects_data::AUTO_TRIGGERS.iter())
+}
+
 pub fn find(name: &str) -> Option<&'static Def> {
-    TRIGGERS.iter().find(|d| d.name == name)
+    all().find(|d| d.name == name)
+}
+
+/// The trigger with this object id, if one is wrapped.
+pub fn find_id(id: u32) -> Option<&'static Def> {
+    all().find(|d| d.id == id)
 }
 
 /// Named constants available in every script.
@@ -367,12 +377,19 @@ pub fn markdown() -> String {
     let common: Vec<String> = COMMON.iter().map(|a| format!("`{}`", a.name)).collect();
     s.push_str(&common.join(", "));
     s.push_str(".\n\nNeed one that isn't here? `trigger(id, x, y)` makes any trigger and `set(h, key, value)` fills in properties (see `P_*` and `ID_*` constants).\n\n");
-    s.push_str(&format!("{} triggers are wrapped.\n\n", TRIGGERS.len()));
+    s.push_str(&format!(
+        "{} triggers are wrapped: the first {} are written by hand and documented in detail; the remaining {} \
+         are generated from community data tables (see `tools/gen_objects.py`), so their arguments are all \
+         optional, best given by name, and some are only described as \"property N\".\n\n",
+        all().count(),
+        TRIGGERS.len(),
+        all().count() - TRIGGERS.len()
+    ));
     s.push_str("| trigger | object id | signature |\n|---|---|---|\n");
-    for d in TRIGGERS {
+    for d in all() {
         s.push_str(&format!("| [`{}`](#{}) | {} | `{}` |\n", d.name, d.name, d.id, signature(d)));
     }
-    for d in TRIGGERS {
+    for d in all() {
         s.push_str(&format!("\n## {}\n\n{} Object id `{}`.\n\n", d.name, d.doc, d.id));
         s.push_str(&format!("```\n{}\n```\n\n", signature(d)));
         if !d.args.is_empty() {
@@ -425,8 +442,15 @@ mod tests {
 
     #[test]
     fn names_are_unique_and_required_args_come_first() {
-        for (i, d) in TRIGGERS.iter().enumerate() {
-            assert!(TRIGGERS[..i].iter().all(|o| o.name != d.name), "duplicate {}", d.name);
+        let defs: Vec<&Def> = all().collect();
+        for (i, d) in defs.iter().enumerate() {
+            assert!(defs[..i].iter().all(|o| o.name != d.name), "duplicate {}", d.name);
+            // a generated wrapper must not take the name of a builtin or the id of a hand-written one
+            if i >= TRIGGERS.len() {
+                assert!(!crate::interp::BUILTINS.contains(&d.name), "{} shadows a builtin", d.name);
+                assert!(TRIGGERS.iter().all(|o| o.id != d.id), "{}: id {} is hand-written", d.name, d.id);
+                assert!(defs[..i].iter().all(|o| o.id != d.id), "{}: duplicate id {}", d.name, d.id);
+            }
             let mut seen_opt = false;
             for a in d.args {
                 if a.optional {

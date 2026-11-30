@@ -16,7 +16,7 @@ Every trigger also accepts these options by name: `spawn_triggered`, `touch_trig
 
 Need one that isn't here? `trigger(id, x, y)` makes any trigger and `set(h, key, value)` fills in properties (see `P_*` and `ID_*` constants).
 
-45 triggers are wrapped.
+129 triggers are wrapped: the first 45 are written by hand and documented in detail; the remaining 84 are generated from community data tables (see `tools/gen_objects.py`), so their arguments are all optional, best given by name, and some are only described as "property N".
 
 | trigger | object id | signature |
 |---|---|---|
@@ -65,6 +65,90 @@ Need one that isn't here? `trigger(id, x, y)` makes any trigger and `set(h, key,
 | [`bg_effect_on`](#bg_effect_on) | 1818 | `bg_effect_on(x, y)` |
 | [`bg_effect_off`](#bg_effect_off) | 1819 | `bg_effect_off(x, y)` |
 | [`reverse_gameplay`](#reverse_gameplay) | 1917 | `reverse_gameplay(x, y)` |
+| [`enter_preset_fade_only`](#enter_preset_fade_only) | 22 | `enter_preset_fade_only(x, y, [enter_only], [enter_channel])` |
+| [`enter_preset_fade_bottom`](#enter_preset_fade_bottom) | 23 | `enter_preset_fade_bottom(x, y, [enter_only], [enter_channel])` |
+| [`enter_preset_fade_top`](#enter_preset_fade_top) | 24 | `enter_preset_fade_top(x, y, [enter_only], [enter_channel])` |
+| [`enter_preset_fade_left`](#enter_preset_fade_left) | 25 | `enter_preset_fade_left(x, y, [enter_only], [enter_channel])` |
+| [`enter_preset_fade_right`](#enter_preset_fade_right) | 26 | `enter_preset_fade_right(x, y, [enter_only], [enter_channel])` |
+| [`enter_preset_scale_up`](#enter_preset_scale_up) | 27 | `enter_preset_scale_up(x, y, [enter_only], [enter_channel])` |
+| [`enter_preset_scale_down`](#enter_preset_scale_down) | 28 | `enter_preset_scale_down(x, y, [enter_only], [enter_channel])` |
+| [`start_position`](#start_position) | 31 | `start_position(x, y)` |
+| [`trail_enable`](#trail_enable) | 32 | `trail_enable(x, y)` |
+| [`trail_disable`](#trail_disable) | 33 | `trail_disable(x, y)` |
+| [`enter_preset_chaotic`](#enter_preset_chaotic) | 55 | `enter_preset_chaotic(x, y, [enter_only], [enter_channel])` |
+| [`enter_preset_half_left`](#enter_preset_half_left) | 56 | `enter_preset_half_left(x, y, [enter_only], [enter_channel])` |
+| [`enter_preset_half`](#enter_preset_half) | 58 | `enter_preset_half(x, y, [enter_only], [enter_channel])` |
+| [`enter_preset_half_invert`](#enter_preset_half_invert) | 59 | `enter_preset_half_invert(x, y, [enter_only], [enter_channel])` |
+| [`follow_player_y`](#follow_player_y) | 1814 | `follow_player_y(x, y, [duration], [target_id], [speed], [delay], [offset], [max_speed])` |
+| [`collision_block`](#collision_block) | 1816 | `collision_block(x, y, [block_id], [dynamic])` |
+| [`enter_preset_no_fade`](#enter_preset_no_fade) | 1915 | `enter_preset_no_fade(x, y, [enter_only], [enter_channel])` |
+| [`end_wall`](#end_wall) | 1931 | `end_wall(x, y, [group_id], [lock_y], [reverse])` |
+| [`player_control`](#player_control) | 1932 | `player_control(x, y, [m_58], [m_59], [player_1], [m_141], [player_2], [stop_jump], [stop_move], [stop_rotation], [stop_slide])` |
+| [`camera_guide`](#camera_guide) | 2016 | `camera_guide(x, y, [offset_x], [offset_y], [zoom], [preview_opacity])` |
+| [`checkpoint`](#checkpoint) | 2063 | `checkpoint(x, y, [spawn_id], [target_pos], [player_pos], [respawn_id])` |
+| [`force_block`](#force_block) | 2069 | `force_block(x, y, [value], [value_min], [value_max], [relative], [range], [force_id])` |
+| [`options`](#options) | 2899 | `options(x, y, [streak_additive], [unlink_dual_gravity], [hide_ground], [hide_p1], [hide_p2], [disable_p1_controls], [hide_mg], [disable_controls_p1], [hide_attempts], [edit_respawn_time], [respawn_time], [audio_on_death], [disable_death_sfx], [boost_slide])` |
+| [`arrow`](#arrow) | 2900 | `arrow(x, y, [dir_y_neg], [dir_x_pos], [edit_velocity], [change_channel], [channel_only], [target_channel], [instant_offset], [velocity_mod_x], [velocity_mod_y], [override_velocity], [dont_slide])` |
+| [`gameplay_offset`](#gameplay_offset) | 2901 | `gameplay_offset(x, y, [offset_x], [offset_y], [dont_zoom_x], [dont_zoom_y])` |
+| [`shader_options`](#shader_options) | 2904 | `shader_options(x, y, [fade_time], [easing], [ease_rate], [shader_opt_ignore_player_particles], [shader_opt_disable_all], [shader_opt_layer_min], [shader_opt_layer_max], [relative], [disable_preview])` |
+| [`shader_shockwave`](#shader_shockwave) | 2905 | `shader_shockwave(x, y, [fade_time], [easing], [center_id], [ease_rate], [player_1], [speed], [strength], [time_offset], [wave_width], [thickness], [fade_in], [fade_out], [inner], [invert], [shader_opt_ignore_player_particles], [follow], [outer], [shader_opt_disable_all], [shader_opt_layer_min], [shader_opt_layer_max], [player_2], [screen_offset_x], [screen_offset_y], [max_size], [animate], [relative], [disable_preview])` |
+| [`shader_shockline`](#shader_shockline) | 2907 | `shader_shockline(x, y, [fade_time], [easing], [center_id], [ease_rate], [player_1], [speed], [strength], [time_offset], [wave_width], [thickness], [fade_in], [fade_out], [invert], [flip], [rotate], [dual], [shader_opt_ignore_player_particles], [follow], [shader_opt_disable_all], [shader_opt_layer_min], [shader_opt_layer_max], [player_2], [screen_offset], [max_size], [animate], [relative], [disable_preview])` |
+| [`shader_glitch`](#shader_glitch) | 2909 | `shader_glitch(x, y, [fade_time], [easing], [ease_rate], [speed], [strength], [slice_height], [max_col_x_offset], [max_col_y_offset], [shader_opt_ignore_player_particles], [max_slice_x_offset], [shader_opt_disable_all], [shader_opt_layer_min], [shader_opt_layer_max], [relative], [disable_preview])` |
+| [`shader_chromatic`](#shader_chromatic) | 2910 | `shader_chromatic(x, y, [fade_time], [easing], [ease_rate], [target_x], [shader_opt_ignore_player_particles], [target_y], [use_y], [shader_opt_disable_all], [shader_opt_layer_min], [shader_opt_layer_max], [relative], [disable_preview])` |
+| [`shader_chromatic_glitch`](#shader_chromatic_glitch) | 2911 | `shader_chromatic_glitch(x, y, [fade_time], [easing], [ease_rate], [speed], [strength], [line_thickness], [rgb_offset], [shader_opt_ignore_player_particles], [segment_h], [line_strength], [shader_opt_disable_all], [relative_pos], [shader_opt_layer_min], [shader_opt_layer_max], [relative], [disable_preview])` |
+| [`shader_pixelate`](#shader_pixelate) | 2912 | `shader_pixelate(x, y, [fade_time], [easing], [ease_rate], [target_x], [shader_opt_ignore_player_particles], [target_y], [use_y], [shader_opt_disable_all], [snap_grid], [shader_opt_layer_min], [shader_opt_layer_max], [relative], [hard_edges], [disable_preview])` |
+| [`shader_lens_circle`](#shader_lens_circle) | 2913 | `shader_lens_circle(x, y, [fade_time], [easing], [center_id], [tint_channel], [ease_rate], [player_1], [strength], [size], [fade], [shader_opt_ignore_player_particles], [shader_opt_disable_all], [shader_opt_layer_min], [shader_opt_layer_max], [player_2], [screen_offset_x], [screen_offset_y], [relative], [disable_preview])` |
+| [`shader_radial_blur`](#shader_radial_blur) | 2914 | `shader_radial_blur(x, y, [fade_time], [easing], [center_id], [ref_channel], [ease_rate], [player_1], [intensity], [size], [fade], [shader_opt_ignore_player_particles], [shader_opt_disable_all], [shader_opt_layer_min], [shader_opt_layer_max], [player_2], [screen_offset_x], [screen_offset_y], [relative], [empty_only], [disable_preview])` |
+| [`shader_motion_blur`](#shader_motion_blur) | 2915 | `shader_motion_blur(x, y, [fade_time], [easing], [center_id], [ref_channel], [ease_rate], [player_1], [intensity], [target_x], [fade], [shader_opt_ignore_player_particles], [target_y], [use_y], [follow_ease], [shader_opt_disable_all], [dual_dir], [shader_opt_layer_min], [shader_opt_layer_max], [player_2], [center], [relative], [empty_only], [disable_preview])` |
+| [`shader_bulge`](#shader_bulge) | 2916 | `shader_bulge(x, y, [fade_time], [easing], [center_id], [ease_rate], [player_1], [bulge], [radius], [shader_opt_ignore_player_particles], [shader_opt_disable_all], [shader_opt_layer_min], [shader_opt_layer_max], [player_2], [screen_offset_x], [screen_offset_y], [relative], [disable_preview])` |
+| [`shader_pinch`](#shader_pinch) | 2917 | `shader_pinch(x, y, [fade_time], [easing], [center_id], [ease_rate], [player_1], [modifier], [target_x], [shader_opt_ignore_player_particles], [use_x], [shader_opt_disable_all], [use_y], [shader_opt_layer_min], [shader_opt_layer_max], [player_2], [screen_offset_x], [screen_offset_y], [radius], [relative], [disable_preview])` |
+| [`shader_gray_scale`](#shader_gray_scale) | 2919 | `shader_gray_scale(x, y, [fade_time], [easing], [tint_channel], [ease_rate], [target], [shader_opt_ignore_player_particles], [use_tint], [shader_opt_disable_all], [shader_opt_layer_min], [shader_opt_layer_max], [relative], [disable_preview])` |
+| [`shader_sepia`](#shader_sepia) | 2920 | `shader_sepia(x, y, [fade_time], [easing], [ease_rate], [target], [shader_opt_ignore_player_particles], [shader_opt_disable_all], [shader_opt_layer_min], [shader_opt_layer_max], [relative], [disable_preview])` |
+| [`shader_invert_color`](#shader_invert_color) | 2921 | `shader_invert_color(x, y, [fade_time], [easing], [ease_rate], [target], [r], [g], [shader_opt_ignore_player_particles], [b], [tween_rgb], [shader_opt_disable_all], [clamp_rgb], [shader_opt_layer_min], [shader_opt_layer_max], [relative], [disable_preview])` |
+| [`shader_hue`](#shader_hue) | 2922 | `shader_hue(x, y, [fade_time], [easing], [ease_rate], [degrees], [shader_opt_ignore_player_particles], [shader_opt_disable_all], [shader_opt_layer_min], [shader_opt_layer_max], [relative], [disable_preview])` |
+| [`shader_edit_color`](#shader_edit_color) | 2923 | `shader_edit_color(x, y, [fade_time], [easing], [ease_rate], [cb], [cr], [br], [bg], [shader_opt_ignore_player_particles], [bb], [cg], [shader_opt_disable_all], [shader_opt_layer_min], [shader_opt_layer_max], [relative], [disable_preview])` |
+| [`shader_split_screen`](#shader_split_screen) | 2924 | `shader_split_screen(x, y, [fade_time], [easing], [ease_rate], [target_x], [shader_opt_ignore_player_particles], [target_y], [use_y], [shader_opt_disable_all], [shader_opt_layer_min], [shader_opt_layer_max], [relative], [disable_preview])` |
+| [`edit_mg`](#edit_mg) | 2999 | `edit_mg(x, y, [duration])` |
+| [`area_move`](#area_move) | 3006 | `area_move(x, y, [duration], [target_id], [center_id], [move_dist], [move_dist_rand], [offset], [offset_rand], [length], [length_rand], [effect_id], [move_angle], [move_angle_rand], [scale_x], [scale_y], [move_x], [move_y], [move_y_rand], [xy_mode], [easing], [easing_rate], [easing_2], [easing_rate_2], [ease_out], [direction], [mod_front], [mod_back], [inwards], [deadzone], [mirrored], [from_opacity], [relative], [priority], [special_center], [deap])` |
+| [`area_rotate`](#area_rotate) | 3007 | `area_rotate(x, y, [duration], [target_id], [center_id], [offset], [length], [length_rand], [effect_id], [easing], [easing_rate], [easing_rate_2], [direction], [mod_front], [mod_back], [rotate], [rotate_rand], [inwards], [deadzone], [mirrored], [from_opacity], [special_center])` |
+| [`area_scale`](#area_scale) | 3008 | `area_scale(x, y, [duration], [target_id], [center_id], [offset_rand], [length], [length_rand], [effect_id], [scale_x], [scale_y], [easing], [easing_rate], [easing_2], [easing_rate_2], [direction], [mod_front], [mod_back], [inwards], [deadzone], [mirrored], [from_opacity], [priority], [special_center], [deap])` |
+| [`area_fade`](#area_fade) | 3009 | `area_fade(x, y, [duration], [target_id], [center_id], [offset], [length], [length_rand], [effect_id], [easing_rate], [easing_rate_2], [direction], [mod_front], [mod_back], [to_opacity], [inwards], [deadzone], [mirrored], [from_opacity], [special_center])` |
+| [`area_tint`](#area_tint) | 3010 | `area_tint(x, y, [duration], [hsv], [target_id], [main_only], [detail_only], [center_id], [offset], [offset_rand], [length], [length_rand], [effect_id], [scale_x], [scale_y], [easing_rate], [easing_rate_2], [offset_y_rand], [tint_channel], [direction], [mod_front], [mod_back], [tint], [inwards], [enable_hsv], [deadzone], [mirrored], [from_opacity], [priority], [special_center], [deap])` |
+| [`edit_area_move`](#edit_area_move) | 3011 | `edit_area_move(x, y, [duration], [target_id], [move_dist], [move_dist_rand], [offset], [offset_rand], [length], [length_rand], [move_angle], [move_angle_rand], [scale_x], [scale_x_rand], [scale_y], [scale_y_rand], [move_x], [move_x_rand], [move_y], [move_y_rand], [xy_mode], [easing], [easing_rate], [easing_rate_2], [offset_y], [offset_y_rand], [mod_front], [mod_back], [tint], [rotate], [rotate_rand], [to_opacity], [deadzone], [m_285], [from_opacity], [rfade], [use_effect_id])` |
+| [`edit_area_rotate`](#edit_area_rotate) | 3012 | `edit_area_rotate(x, y, [duration], [target_id], [move_dist], [move_dist_rand], [offset], [offset_rand], [length], [length_rand], [move_angle], [move_angle_rand], [scale_x], [scale_x_rand], [scale_y], [scale_y_rand], [move_x], [move_x_rand], [move_y], [move_y_rand], [easing], [easing_rate], [easing_rate_2], [offset_y], [offset_y_rand], [mod_front], [mod_back], [tint], [rotate], [rotate_rand], [to_opacity], [deadzone], [m_285], [from_opacity], [rfade], [use_effect_id])` |
+| [`edit_area_scale`](#edit_area_scale) | 3013 | `edit_area_scale(x, y, [duration], [target_id], [move_dist], [move_dist_rand], [offset], [offset_rand], [length], [length_rand], [move_angle], [move_angle_rand], [scale_x], [scale_x_rand], [scale_y], [scale_y_rand], [move_x], [move_x_rand], [move_y], [move_y_rand], [easing], [easing_rate], [easing_rate_2], [offset_y], [offset_y_rand], [mod_front], [mod_back], [tint], [rotate], [rotate_rand], [to_opacity], [deadzone], [m_285], [from_opacity], [rfade], [use_effect_id])` |
+| [`edit_area_fade`](#edit_area_fade) | 3014 | `edit_area_fade(x, y, [duration], [target_id], [move_dist], [move_dist_rand], [offset], [offset_rand], [length], [length_rand], [move_angle], [move_angle_rand], [scale_x], [scale_x_rand], [scale_y], [scale_y_rand], [move_x], [move_x_rand], [move_y], [move_y_rand], [easing], [easing_rate], [easing_rate_2], [offset_y], [offset_y_rand], [mod_front], [mod_back], [tint], [rotate], [rotate_rand], [to_opacity], [deadzone], [m_285], [from_opacity], [rfade], [use_effect_id])` |
+| [`edit_area_tint`](#edit_area_tint) | 3015 | `edit_area_tint(x, y, [duration], [hsv], [target_id], [move_dist], [move_dist_rand], [offset], [offset_rand], [length], [length_rand], [move_angle], [move_angle_rand], [scale_x], [scale_x_rand], [scale_y], [scale_y_rand], [move_x], [move_x_rand], [move_y], [move_y_rand], [easing], [easing_rate], [easing_rate_2], [offset_y], [offset_y_rand], [mod_front], [mod_back], [tint], [rotate], [rotate_rand], [to_opacity], [enable_hsv], [deadzone], [m_285], [from_opacity], [rfade], [use_effect_id])` |
+| [`adv_follow`](#adv_follow) | 3016 | `adv_follow(x, y, [target_id], [follow_id], [player_1], [player_2], [corner], [delay], [delay_rand], [max_speed], [max_speed_rand], [start_speed], [start_speed_rand], [target_dir], [x_only], [y_only], [max_range], [max_range_rand], [m_310], [m_311], [m_312], [m_313], [m_314], [m_315], [steer], [steer_rand], [steer_low], [steer_low_rand], [steer_high], [steer_high_rand], [speed_range_low], [speed_range_low_rand], [speed_range_high], [speed_range_high_rand], [break_force], [break_force_rand], [break_angle], [break_angle_rand], [break_steer], [break_steer_rand], [break_steer_speed_limit], [break_steer_speed_limit_rand], [acceleration], [acceleration_rand], [ignore_disabled], [steer_low_check], [steer_high_check], [rotate_dir], [rot_offset], [near_accel], [near_accel_rand], [near_dist], [near_dist_rand], [easing], [easing_rand], [rot_easing], [rot_deadzone], [priority], [max_range_ref], [mode], [friction], [friction_rand], [start_speed_ref], [near_friction], [near_friction_rand], [start_dir], [start_dir_rand], [start_dir_ref], [exclusive], [init])` |
+| [`enter_move`](#enter_move) | 3017 | `enter_move(x, y, [duration], [enter_only], [move_dist], [offset], [length], [effect_id], [move_angle], [move_x], [move_x_rand], [move_y], [move_y_rand], [xy_mode], [easing], [easing_rate], [easing_rate_2], [mod_front], [mod_back], [enter_channel])` |
+| [`enter_rotate`](#enter_rotate) | 3018 | `enter_rotate(x, y, [duration], [enter_only], [offset], [length], [effect_id], [easing], [easing_rate], [easing_rate_2], [mod_front], [mod_back], [rotate], [enter_channel])` |
+| [`enter_scale`](#enter_scale) | 3019 | `enter_scale(x, y, [duration], [enter_only], [offset], [length], [effect_id], [scale_x], [scale_y], [easing], [easing_rate], [easing_rate_2], [mod_front], [mod_back], [enter_channel])` |
+| [`enter_fade`](#enter_fade) | 3020 | `enter_fade(x, y, [duration], [offset], [length], [easing], [easing_rate], [easing_rate_2], [mod_front], [mod_back], [enter_channel])` |
+| [`enter_tint`](#enter_tint) | 3021 | `enter_tint(x, y, [duration], [hsv], [enter_only], [offset], [length], [effect_id], [easing], [easing_rate], [easing_rate_2], [tint_channel], [mod_front], [mod_back], [tint], [enable_hsv], [enter_channel])` |
+| [`teleport`](#teleport) | 3022 | `teleport(x, y, [target_id], [smooth_ease], [use_force], [force], [redirect_force], [force_min], [force_max], [force_mod], [keep_offset], [ignore_x], [ignore_y], [gravity], [additive_force], [instant_camera], [snap_ground], [redirect_dash])` |
+| [`enter_stop`](#enter_stop) | 3023 | `enter_stop(x, y, [duration], [effect_id], [easing_rate], [easing_rate_2], [mod_front], [mod_back], [enter_channel])` |
+| [`area_stop`](#area_stop) | 3024 | `area_stop(x, y, [duration], [target_id], [easing_rate], [easing_rate_2], [mod_front], [mod_back])` |
+| [`change_bg`](#change_bg) | 3029 | `change_bg(x, y, [bg_id])` |
+| [`change_gr`](#change_gr) | 3030 | `change_gr(x, y, [gr_id])` |
+| [`change_mg`](#change_mg) | 3031 | `change_mg(x, y, [mg_id])` |
+| [`keyframe`](#keyframe) | 3032 | `keyframe(x, y, [duration], [easing], [group_id], [spawn_id], [ease_rate], [key_id], [index], [ref_only], [close_loop], [prox], [curve], [time_mode], [preview_art], [auto_layer], [line_opacity], [spin_direction], [full_rotations], [spawn_delay])` |
+| [`animate_keyframe`](#animate_keyframe) | 3033 | `animate_keyframe(x, y, [target_id], [parent_id], [animation_id], [time_mod], [pos_x_mod], [rotation_mod], [scale_x_mod], [pos_y_mod], [scale_y_mod])` |
+| [`edit_sfx`](#edit_sfx) | 3603 | `edit_sfx(x, y, [duration], [target_id], [m_138])` |
+| [`event`](#event) | 3604 | `event(x, y, [spawn_id], [events], [m_431], [extra_id_1], [extra_id_2])` |
+| [`edit_song`](#edit_song) | 3605 | `edit_song(x, y, [duration], [target_id], [m_138])` |
+| [`sequence`](#sequence) | 3607 | `sequence(x, y, [sequence], [mode], [min_interval], [reset_time], [reset_type], [unique_remap])` |
+| [`spawn_particle`](#spawn_particle) | 3608 | `spawn_particle(x, y, [particle_group], [position_group], [offset_x], [offset_y], [offvar_x], [offvar_y], [match_rot], [rotation], [rotation_rand], [scale], [scale_rand])` |
+| [`mg_speed`](#mg_speed) | 3612 | `mg_speed(x, y, [x_mod], [y_mod])` |
+| [`ui`](#ui) | 3613 | `ui(x, y, [group_id], [ui_target], [ref_x], [ref_y], [relative_x], [relative_y])` |
+| [`state_block`](#state_block) | 3640 | `state_block(x, y, [state_on], [state_off])` |
+| [`item_persist`](#item_persist) | 3641 | `item_persist(x, y, [item_id], [set_persistent], [target_all], [reset], [timer])` |
+| [`bpm`](#bpm) | 3642 | `bpm(x, y, [duration], [bpm], [speed], [disable], [bpb])` |
+| [`toggle_block`](#toggle_block) | 3643 | `toggle_block(x, y, [group_id], [activate_group], [claim_touch], [spawn_only])` |
+| [`force_circle`](#force_circle) | 3645 | `force_circle(x, y)` |
+| [`object_control`](#object_control) | 3655 | `object_control(x, y, [target_id])` |
+| [`edit_adv_follow`](#edit_adv_follow) | 3660 | `edit_adv_follow(x, y, [target_id], [follow_id], [player_1], [player_2], [corner], [m_292], [m_293], [m_298], [m_299], [speed], [speed_rand], [m_305], [x_only], [y_only], [m_308], [m_309], [m_310], [m_311], [m_312], [m_313], [m_314], [m_315], [m_316], [m_317], [m_318], [m_319], [m_320], [m_321], [m_322], [m_323], [m_324], [m_325], [m_326], [m_327], [m_328], [m_329], [m_330], [m_331], [m_332], [m_333], [m_334], [m_335], [m_336], [m_337], [m_338], [m_339], [m_340], [m_357], [m_358], [m_359], [m_360], [m_361], [m_362], [m_363], [m_364], [m_365], [m_366], [m_367], [use_control_id], [m_558], [m_559], [speed_ref], [m_561], [m_562], [dir], [dir_rand], [dir_ref], [mod_x], [mod_x_rand], [mod_y], [mod_y_rand], [redirect_dir], [m_571], [m_572])` |
+| [`retarget_adv_follow`](#retarget_adv_follow) | 3661 | `retarget_adv_follow(x, y, [target_id], [center_id])` |
+| [`link_visible`](#link_visible) | 3662 | `link_visible(x, y, [group_id])` |
 
 ## move
 
@@ -782,6 +866,1919 @@ Reverse gameplay direction. Object id `1917`.
 reverse_gameplay(x, y)
 ```
 
+
+## enter_preset_fade_only
+
+No Enter Effect. Object id `22`.
+
+```
+enter_preset_fade_only(x, y, [enter_only], [enter_channel])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `enter_only` | 217 | number, optional | enter mode |
+| `enter_channel` | 344 | number, optional | property 344 |
+
+## enter_preset_fade_bottom
+
+Fade Bottom Enter Effect. Object id `23`.
+
+```
+enter_preset_fade_bottom(x, y, [enter_only], [enter_channel])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `enter_only` | 217 | number, optional | enter mode |
+| `enter_channel` | 344 | number, optional | property 344 |
+
+## enter_preset_fade_top
+
+Fade Top Enter Effect. Object id `24`.
+
+```
+enter_preset_fade_top(x, y, [enter_only], [enter_channel])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `enter_only` | 217 | number, optional | enter mode |
+| `enter_channel` | 344 | number, optional | property 344 |
+
+## enter_preset_fade_left
+
+Fade Left Enter Effect. Object id `25`.
+
+```
+enter_preset_fade_left(x, y, [enter_only], [enter_channel])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `enter_only` | 217 | number, optional | enter mode |
+| `enter_channel` | 344 | number, optional | property 344 |
+
+## enter_preset_fade_right
+
+Fade Right Enter Effect. Object id `26`.
+
+```
+enter_preset_fade_right(x, y, [enter_only], [enter_channel])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `enter_only` | 217 | number, optional | enter mode |
+| `enter_channel` | 344 | number, optional | property 344 |
+
+## enter_preset_scale_up
+
+Small to Big Enter Effect. Object id `27`.
+
+```
+enter_preset_scale_up(x, y, [enter_only], [enter_channel])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `enter_only` | 217 | number, optional | enter mode |
+| `enter_channel` | 344 | number, optional | property 344 |
+
+## enter_preset_scale_down
+
+Big to Small Enter Effect. Object id `28`.
+
+```
+enter_preset_scale_down(x, y, [enter_only], [enter_channel])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `enter_only` | 217 | number, optional | enter mode |
+| `enter_channel` | 344 | number, optional | property 344 |
+
+## start_position
+
+Start Position. Object id `31`.
+
+```
+start_position(x, y)
+```
+
+
+## trail_enable
+
+Enable Ghost Trail. Object id `32`.
+
+```
+trail_enable(x, y)
+```
+
+
+## trail_disable
+
+Disable Ghost Trail. Object id `33`.
+
+```
+trail_disable(x, y)
+```
+
+
+## enter_preset_chaotic
+
+Chaotic Enter Effect. Object id `55`.
+
+```
+enter_preset_chaotic(x, y, [enter_only], [enter_channel])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `enter_only` | 217 | number, optional | enter mode |
+| `enter_channel` | 344 | number, optional | property 344 |
+
+## enter_preset_half_left
+
+Halve Left Enter Effect. Object id `56`.
+
+```
+enter_preset_half_left(x, y, [enter_only], [enter_channel])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `enter_only` | 217 | number, optional | enter mode |
+| `enter_channel` | 344 | number, optional | property 344 |
+
+## enter_preset_half
+
+Halve Enter Effect. Object id `58`.
+
+```
+enter_preset_half(x, y, [enter_only], [enter_channel])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `enter_only` | 217 | number, optional | enter mode |
+| `enter_channel` | 344 | number, optional | property 344 |
+
+## enter_preset_half_invert
+
+Inverse Halve Enter Effect. Object id `59`.
+
+```
+enter_preset_half_invert(x, y, [enter_only], [enter_channel])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `enter_only` | 217 | number, optional | enter mode |
+| `enter_channel` | 344 | number, optional | property 344 |
+
+## follow_player_y
+
+Follow Player Y Trigger. Object id `1814`.
+
+```
+follow_player_y(x, y, [duration], [target_id], [speed], [delay], [offset], [max_speed])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `duration` | 10 | number, optional | seconds |
+| `target_id` | 51 | number, optional | property 51 |
+| `speed` | 90 | number, optional | property 90 |
+| `delay` | 91 | number, optional | seconds |
+| `offset` | 92 | number, optional | property 92 |
+| `max_speed` | 105 | number, optional | property 105 |
+
+## collision_block
+
+Collision Block. Object id `1816`.
+
+```
+collision_block(x, y, [block_id], [dynamic])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `block_id` | 80 | number, optional | property 80 |
+| `dynamic` | 94 | true/false, optional | property 94 |
+
+## enter_preset_no_fade
+
+No Enter Effect Trigger. Object id `1915`.
+
+```
+enter_preset_no_fade(x, y, [enter_only], [enter_channel])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `enter_only` | 217 | number, optional | enter mode |
+| `enter_channel` | 344 | number, optional | property 344 |
+
+## end_wall
+
+End Wall. Object id `1931`.
+
+```
+end_wall(x, y, [group_id], [lock_y], [reverse])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `group_id` | 51 | number, optional | property 51 |
+| `lock_y` | 59 | true/false, optional | property 59 |
+| `reverse` | 118 | true/false, optional | property 118 |
+
+## player_control
+
+Player Control Trigger. Object id `1932`.
+
+```
+player_control(x, y, [m_58], [m_59], [player_1], [m_141], [player_2], [stop_jump], [stop_move], [stop_rotation], [stop_slide])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `m_58` | 58 | true/false, optional | property 58 |
+| `m_59` | 59 | true/false, optional | property 59 |
+| `player_1` | 138 | true/false, optional | property 138 |
+| `m_141` | 141 | true/false, optional | property 141 |
+| `player_2` | 200 | true/false, optional | property 200 |
+| `stop_jump` | 540 | true/false, optional | property 540 |
+| `stop_move` | 541 | true/false, optional | property 541 |
+| `stop_rotation` | 542 | true/false, optional | property 542 |
+| `stop_slide` | 543 | true/false, optional | property 543 |
+
+## camera_guide
+
+Camera Guide. Object id `2016`.
+
+```
+camera_guide(x, y, [offset_x], [offset_y], [zoom], [preview_opacity])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `offset_x` | 28 | number, optional | units |
+| `offset_y` | 29 | number, optional | units |
+| `zoom` | 371 | number, optional | property 371 |
+| `preview_opacity` | 506 | number, optional | property 506 |
+
+## checkpoint
+
+Checkpoint. Object id `2063`.
+
+```
+checkpoint(x, y, [spawn_id], [target_pos], [player_pos], [respawn_id])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `spawn_id` | 51 | number, optional | property 51 |
+| `target_pos` | 71 | number, optional | property 71 |
+| `player_pos` | 138 | true/false, optional | property 138 |
+| `respawn_id` | 448 | number, optional | property 448 |
+
+## force_block
+
+Force Block. Object id `2069`.
+
+```
+force_block(x, y, [value], [value_min], [value_max], [relative], [range], [force_id])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `value` | 149 | number, optional | property 149 |
+| `value_min` | 526 | number, optional | property 526 |
+| `value_max` | 527 | number, optional | property 527 |
+| `relative` | 528 | true/false, optional | property 528 |
+| `range` | 529 | true/false, optional | property 529 |
+| `force_id` | 530 | number, optional | property 530 |
+
+## options
+
+Options Trigger. Object id `2899`.
+
+```
+options(x, y, [streak_additive], [unlink_dual_gravity], [hide_ground], [hide_p1], [hide_p2], [disable_p1_controls], [hide_mg], [disable_controls_p1], [hide_attempts], [edit_respawn_time], [respawn_time], [audio_on_death], [disable_death_sfx], [boost_slide])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `streak_additive` | 159 | number, optional | option |
+| `unlink_dual_gravity` | 160 | number, optional | option |
+| `hide_ground` | 161 | number, optional | option |
+| `hide_p1` | 162 | number, optional | option |
+| `hide_p2` | 163 | number, optional | option |
+| `disable_p1_controls` | 165 | number, optional | option |
+| `hide_mg` | 195 | number, optional | option |
+| `disable_controls_p1` | 199 | number, optional | option |
+| `hide_attempts` | 532 | number, optional | option |
+| `edit_respawn_time` | 573 | number, optional | option |
+| `respawn_time` | 574 | number, optional | property 574 |
+| `audio_on_death` | 575 | number, optional | option |
+| `disable_death_sfx` | 576 | number, optional | option |
+| `boost_slide` | 593 | number, optional | option |
+
+## arrow
+
+Gameplay Rotation Trigger. Object id `2900`.
+
+```
+arrow(x, y, [dir_y_neg], [dir_x_pos], [edit_velocity], [change_channel], [channel_only], [target_channel], [instant_offset], [velocity_mod_x], [velocity_mod_y], [override_velocity], [dont_slide])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `dir_y_neg` | 166 | number, optional | arrow direction |
+| `dir_x_pos` | 167 | number, optional | arrow direction |
+| `edit_velocity` | 169 | true/false, optional | property 169 |
+| `change_channel` | 171 | true/false, optional | property 171 |
+| `channel_only` | 172 | true/false, optional | property 172 |
+| `target_channel` | 173 | number, optional | property 173 |
+| `instant_offset` | 368 | true/false, optional | property 368 |
+| `velocity_mod_x` | 582 | number, optional | property 582 |
+| `velocity_mod_y` | 583 | number, optional | property 583 |
+| `override_velocity` | 584 | true/false, optional | property 584 |
+| `dont_slide` | 585 | true/false, optional | property 585 |
+
+## gameplay_offset
+
+Gameplay Offset Camera Trigger. Object id `2901`.
+
+```
+gameplay_offset(x, y, [offset_x], [offset_y], [dont_zoom_x], [dont_zoom_y])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `offset_x` | 28 | number, optional | units |
+| `offset_y` | 29 | number, optional | units |
+| `dont_zoom_x` | 58 | true/false, optional | property 58 |
+| `dont_zoom_y` | 59 | true/false, optional | property 59 |
+
+## shader_options
+
+Shader Trigger. Object id `2904`.
+
+```
+shader_options(x, y, [fade_time], [easing], [ease_rate], [shader_opt_ignore_player_particles], [shader_opt_disable_all], [shader_opt_layer_min], [shader_opt_layer_max], [relative], [disable_preview])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `fade_time` | 10 | number, optional | property 10 |
+| `easing` | 30 | number, optional | easing |
+| `ease_rate` | 85 | number, optional | property 85 |
+| `shader_opt_ignore_player_particles` | 188 | true/false, optional | property 188 |
+| `shader_opt_disable_all` | 192 | true/false, optional | property 192 |
+| `shader_opt_layer_min` | 196 | number, optional | gradient layer |
+| `shader_opt_layer_max` | 197 | number, optional | gradient layer |
+| `relative` | 514 | true/false, optional | property 514 |
+| `disable_preview` | 531 | true/false, optional | property 531 |
+
+## shader_shockwave
+
+Shock Wave Shader Trigger. Object id `2905`.
+
+```
+shader_shockwave(x, y, [fade_time], [easing], [center_id], [ease_rate], [player_1], [speed], [strength], [time_offset], [wave_width], [thickness], [fade_in], [fade_out], [inner], [invert], [shader_opt_ignore_player_particles], [follow], [outer], [shader_opt_disable_all], [shader_opt_layer_min], [shader_opt_layer_max], [player_2], [screen_offset_x], [screen_offset_y], [max_size], [animate], [relative], [disable_preview])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `fade_time` | 10 | number, optional | property 10 |
+| `easing` | 30 | number, optional | easing |
+| `center_id` | 51 | number, optional | property 51 |
+| `ease_rate` | 85 | number, optional | property 85 |
+| `player_1` | 138 | true/false, optional | property 138 |
+| `speed` | 175 | number, optional | property 175 |
+| `strength` | 176 | number, optional | property 176 |
+| `time_offset` | 177 | number, optional | property 177 |
+| `wave_width` | 179 | number, optional | property 179 |
+| `thickness` | 180 | number, optional | property 180 |
+| `fade_in` | 181 | number, optional | property 181 |
+| `fade_out` | 182 | number, optional | property 182 |
+| `inner` | 183 | number, optional | property 183 |
+| `invert` | 184 | true/false, optional | property 184 |
+| `shader_opt_ignore_player_particles` | 188 | true/false, optional | property 188 |
+| `follow` | 190 | true/false, optional | property 190 |
+| `outer` | 191 | number, optional | property 191 |
+| `shader_opt_disable_all` | 192 | true/false, optional | property 192 |
+| `shader_opt_layer_min` | 196 | number, optional | gradient layer |
+| `shader_opt_layer_max` | 197 | number, optional | gradient layer |
+| `player_2` | 200 | true/false, optional | property 200 |
+| `screen_offset_x` | 290 | number, optional | property 290 |
+| `screen_offset_y` | 291 | number, optional | property 291 |
+| `max_size` | 512 | number, optional | property 512 |
+| `animate` | 513 | true/false, optional | property 513 |
+| `relative` | 514 | true/false, optional | property 514 |
+| `disable_preview` | 531 | true/false, optional | property 531 |
+
+## shader_shockline
+
+Shock Line Shader Trigger. Object id `2907`.
+
+```
+shader_shockline(x, y, [fade_time], [easing], [center_id], [ease_rate], [player_1], [speed], [strength], [time_offset], [wave_width], [thickness], [fade_in], [fade_out], [invert], [flip], [rotate], [dual], [shader_opt_ignore_player_particles], [follow], [shader_opt_disable_all], [shader_opt_layer_min], [shader_opt_layer_max], [player_2], [screen_offset], [max_size], [animate], [relative], [disable_preview])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `fade_time` | 10 | number, optional | property 10 |
+| `easing` | 30 | number, optional | easing |
+| `center_id` | 51 | number, optional | property 51 |
+| `ease_rate` | 85 | number, optional | property 85 |
+| `player_1` | 138 | true/false, optional | property 138 |
+| `speed` | 175 | number, optional | property 175 |
+| `strength` | 176 | number, optional | property 176 |
+| `time_offset` | 177 | number, optional | property 177 |
+| `wave_width` | 179 | number, optional | property 179 |
+| `thickness` | 180 | number, optional | property 180 |
+| `fade_in` | 181 | number, optional | property 181 |
+| `fade_out` | 182 | number, optional | property 182 |
+| `invert` | 184 | true/false, optional | property 184 |
+| `flip` | 185 | true/false, optional | property 185 |
+| `rotate` | 186 | true/false, optional | property 186 |
+| `dual` | 187 | true/false, optional | property 187 |
+| `shader_opt_ignore_player_particles` | 188 | true/false, optional | property 188 |
+| `follow` | 190 | true/false, optional | property 190 |
+| `shader_opt_disable_all` | 192 | true/false, optional | property 192 |
+| `shader_opt_layer_min` | 196 | number, optional | gradient layer |
+| `shader_opt_layer_max` | 197 | number, optional | gradient layer |
+| `player_2` | 200 | true/false, optional | property 200 |
+| `screen_offset` | 290 | number, optional | property 290 |
+| `max_size` | 512 | number, optional | property 512 |
+| `animate` | 513 | true/false, optional | property 513 |
+| `relative` | 514 | true/false, optional | property 514 |
+| `disable_preview` | 531 | true/false, optional | property 531 |
+
+## shader_glitch
+
+Glitch Shader Trigger. Object id `2909`.
+
+```
+shader_glitch(x, y, [fade_time], [easing], [ease_rate], [speed], [strength], [slice_height], [max_col_x_offset], [max_col_y_offset], [shader_opt_ignore_player_particles], [max_slice_x_offset], [shader_opt_disable_all], [shader_opt_layer_min], [shader_opt_layer_max], [relative], [disable_preview])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `fade_time` | 10 | number, optional | property 10 |
+| `easing` | 30 | number, optional | easing |
+| `ease_rate` | 85 | number, optional | property 85 |
+| `speed` | 175 | number, optional | property 175 |
+| `strength` | 176 | number, optional | property 176 |
+| `slice_height` | 179 | number, optional | property 179 |
+| `max_col_x_offset` | 181 | number, optional | property 181 |
+| `max_col_y_offset` | 182 | number, optional | property 182 |
+| `shader_opt_ignore_player_particles` | 188 | true/false, optional | property 188 |
+| `max_slice_x_offset` | 191 | number, optional | property 191 |
+| `shader_opt_disable_all` | 192 | true/false, optional | property 192 |
+| `shader_opt_layer_min` | 196 | number, optional | gradient layer |
+| `shader_opt_layer_max` | 197 | number, optional | gradient layer |
+| `relative` | 514 | true/false, optional | property 514 |
+| `disable_preview` | 531 | true/false, optional | property 531 |
+
+## shader_chromatic
+
+Chromatic Aberration Shader Trigger. Object id `2910`.
+
+```
+shader_chromatic(x, y, [fade_time], [easing], [ease_rate], [target_x], [shader_opt_ignore_player_particles], [target_y], [use_y], [shader_opt_disable_all], [shader_opt_layer_min], [shader_opt_layer_max], [relative], [disable_preview])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `fade_time` | 10 | number, optional | property 10 |
+| `easing` | 30 | number, optional | easing |
+| `ease_rate` | 85 | number, optional | property 85 |
+| `target_x` | 180 | number, optional | property 180 |
+| `shader_opt_ignore_player_particles` | 188 | true/false, optional | property 188 |
+| `target_y` | 189 | number, optional | property 189 |
+| `use_y` | 190 | true/false, optional | property 190 |
+| `shader_opt_disable_all` | 192 | true/false, optional | property 192 |
+| `shader_opt_layer_min` | 196 | number, optional | gradient layer |
+| `shader_opt_layer_max` | 197 | number, optional | gradient layer |
+| `relative` | 514 | true/false, optional | property 514 |
+| `disable_preview` | 531 | true/false, optional | property 531 |
+
+## shader_chromatic_glitch
+
+Chromatic Glitch Shader Trigger. Object id `2911`.
+
+```
+shader_chromatic_glitch(x, y, [fade_time], [easing], [ease_rate], [speed], [strength], [line_thickness], [rgb_offset], [shader_opt_ignore_player_particles], [segment_h], [line_strength], [shader_opt_disable_all], [relative_pos], [shader_opt_layer_min], [shader_opt_layer_max], [relative], [disable_preview])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `fade_time` | 10 | number, optional | property 10 |
+| `easing` | 30 | number, optional | easing |
+| `ease_rate` | 85 | number, optional | property 85 |
+| `speed` | 175 | number, optional | property 175 |
+| `strength` | 176 | number, optional | property 176 |
+| `line_thickness` | 179 | number, optional | property 179 |
+| `rgb_offset` | 180 | number, optional | property 180 |
+| `shader_opt_ignore_player_particles` | 188 | true/false, optional | property 188 |
+| `segment_h` | 189 | number, optional | property 189 |
+| `line_strength` | 191 | number, optional | property 191 |
+| `shader_opt_disable_all` | 192 | true/false, optional | property 192 |
+| `relative_pos` | 194 | true/false, optional | property 194 |
+| `shader_opt_layer_min` | 196 | number, optional | gradient layer |
+| `shader_opt_layer_max` | 197 | number, optional | gradient layer |
+| `relative` | 514 | true/false, optional | property 514 |
+| `disable_preview` | 531 | true/false, optional | property 531 |
+
+## shader_pixelate
+
+Pixelate Shader Trigger. Object id `2912`.
+
+```
+shader_pixelate(x, y, [fade_time], [easing], [ease_rate], [target_x], [shader_opt_ignore_player_particles], [target_y], [use_y], [shader_opt_disable_all], [snap_grid], [shader_opt_layer_min], [shader_opt_layer_max], [relative], [hard_edges], [disable_preview])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `fade_time` | 10 | number, optional | property 10 |
+| `easing` | 30 | number, optional | easing |
+| `ease_rate` | 85 | number, optional | property 85 |
+| `target_x` | 180 | number, optional | property 180 |
+| `shader_opt_ignore_player_particles` | 188 | true/false, optional | property 188 |
+| `target_y` | 189 | number, optional | property 189 |
+| `use_y` | 190 | true/false, optional | property 190 |
+| `shader_opt_disable_all` | 192 | true/false, optional | property 192 |
+| `snap_grid` | 194 | true/false, optional | property 194 |
+| `shader_opt_layer_min` | 196 | number, optional | gradient layer |
+| `shader_opt_layer_max` | 197 | number, optional | gradient layer |
+| `relative` | 514 | true/false, optional | property 514 |
+| `hard_edges` | 515 | true/false, optional | property 515 |
+| `disable_preview` | 531 | true/false, optional | property 531 |
+
+## shader_lens_circle
+
+Lens Circle Shader Trigger. Object id `2913`.
+
+```
+shader_lens_circle(x, y, [fade_time], [easing], [center_id], [tint_channel], [ease_rate], [player_1], [strength], [size], [fade], [shader_opt_ignore_player_particles], [shader_opt_disable_all], [shader_opt_layer_min], [shader_opt_layer_max], [player_2], [screen_offset_x], [screen_offset_y], [relative], [disable_preview])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `fade_time` | 10 | number, optional | property 10 |
+| `easing` | 30 | number, optional | easing |
+| `center_id` | 51 | number, optional | property 51 |
+| `tint_channel` | 71 | number, optional | property 71 |
+| `ease_rate` | 85 | number, optional | property 85 |
+| `player_1` | 138 | true/false, optional | property 138 |
+| `strength` | 176 | number, optional | property 176 |
+| `size` | 179 | number, optional | property 179 |
+| `fade` | 181 | number, optional | property 181 |
+| `shader_opt_ignore_player_particles` | 188 | true/false, optional | property 188 |
+| `shader_opt_disable_all` | 192 | true/false, optional | property 192 |
+| `shader_opt_layer_min` | 196 | number, optional | gradient layer |
+| `shader_opt_layer_max` | 197 | number, optional | gradient layer |
+| `player_2` | 200 | true/false, optional | property 200 |
+| `screen_offset_x` | 290 | number, optional | property 290 |
+| `screen_offset_y` | 291 | number, optional | property 291 |
+| `relative` | 514 | true/false, optional | property 514 |
+| `disable_preview` | 531 | true/false, optional | property 531 |
+
+## shader_radial_blur
+
+Radial Blur Shader Trigger. Object id `2914`.
+
+```
+shader_radial_blur(x, y, [fade_time], [easing], [center_id], [ref_channel], [ease_rate], [player_1], [intensity], [size], [fade], [shader_opt_ignore_player_particles], [shader_opt_disable_all], [shader_opt_layer_min], [shader_opt_layer_max], [player_2], [screen_offset_x], [screen_offset_y], [relative], [empty_only], [disable_preview])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `fade_time` | 10 | number, optional | property 10 |
+| `easing` | 30 | number, optional | easing |
+| `center_id` | 51 | number, optional | property 51 |
+| `ref_channel` | 71 | number, optional | property 71 |
+| `ease_rate` | 85 | number, optional | property 85 |
+| `player_1` | 138 | true/false, optional | property 138 |
+| `intensity` | 176 | number, optional | property 176 |
+| `size` | 179 | number, optional | property 179 |
+| `fade` | 181 | number, optional | property 181 |
+| `shader_opt_ignore_player_particles` | 188 | true/false, optional | property 188 |
+| `shader_opt_disable_all` | 192 | true/false, optional | property 192 |
+| `shader_opt_layer_min` | 196 | number, optional | gradient layer |
+| `shader_opt_layer_max` | 197 | number, optional | gradient layer |
+| `player_2` | 200 | true/false, optional | property 200 |
+| `screen_offset_x` | 290 | number, optional | property 290 |
+| `screen_offset_y` | 291 | number, optional | property 291 |
+| `relative` | 514 | true/false, optional | property 514 |
+| `empty_only` | 515 | true/false, optional | property 515 |
+| `disable_preview` | 531 | true/false, optional | property 531 |
+
+## shader_motion_blur
+
+Motion Blur Shader Trigger. Object id `2915`.
+
+```
+shader_motion_blur(x, y, [fade_time], [easing], [center_id], [ref_channel], [ease_rate], [player_1], [intensity], [target_x], [fade], [shader_opt_ignore_player_particles], [target_y], [use_y], [follow_ease], [shader_opt_disable_all], [dual_dir], [shader_opt_layer_min], [shader_opt_layer_max], [player_2], [center], [relative], [empty_only], [disable_preview])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `fade_time` | 10 | number, optional | property 10 |
+| `easing` | 30 | number, optional | easing |
+| `center_id` | 51 | number, optional | property 51 |
+| `ref_channel` | 71 | number, optional | property 71 |
+| `ease_rate` | 85 | number, optional | property 85 |
+| `player_1` | 138 | true/false, optional | property 138 |
+| `intensity` | 176 | number, optional | property 176 |
+| `target_x` | 180 | number, optional | property 180 |
+| `fade` | 181 | number, optional | property 181 |
+| `shader_opt_ignore_player_particles` | 188 | true/false, optional | property 188 |
+| `target_y` | 189 | number, optional | property 189 |
+| `use_y` | 190 | true/false, optional | property 190 |
+| `follow_ease` | 191 | number, optional | property 191 |
+| `shader_opt_disable_all` | 192 | true/false, optional | property 192 |
+| `dual_dir` | 194 | true/false, optional | property 194 |
+| `shader_opt_layer_min` | 196 | number, optional | gradient layer |
+| `shader_opt_layer_max` | 197 | number, optional | gradient layer |
+| `player_2` | 200 | true/false, optional | property 200 |
+| `center` | 201 | true/false, optional | property 201 |
+| `relative` | 514 | true/false, optional | property 514 |
+| `empty_only` | 515 | true/false, optional | property 515 |
+| `disable_preview` | 531 | true/false, optional | property 531 |
+
+## shader_bulge
+
+Bulge Shader Trigger. Object id `2916`.
+
+```
+shader_bulge(x, y, [fade_time], [easing], [center_id], [ease_rate], [player_1], [bulge], [radius], [shader_opt_ignore_player_particles], [shader_opt_disable_all], [shader_opt_layer_min], [shader_opt_layer_max], [player_2], [screen_offset_x], [screen_offset_y], [relative], [disable_preview])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `fade_time` | 10 | number, optional | property 10 |
+| `easing` | 30 | number, optional | easing |
+| `center_id` | 51 | number, optional | property 51 |
+| `ease_rate` | 85 | number, optional | property 85 |
+| `player_1` | 138 | true/false, optional | property 138 |
+| `bulge` | 176 | number, optional | property 176 |
+| `radius` | 180 | number, optional | property 180 |
+| `shader_opt_ignore_player_particles` | 188 | true/false, optional | property 188 |
+| `shader_opt_disable_all` | 192 | true/false, optional | property 192 |
+| `shader_opt_layer_min` | 196 | number, optional | gradient layer |
+| `shader_opt_layer_max` | 197 | number, optional | gradient layer |
+| `player_2` | 200 | true/false, optional | property 200 |
+| `screen_offset_x` | 290 | number, optional | property 290 |
+| `screen_offset_y` | 291 | number, optional | property 291 |
+| `relative` | 514 | true/false, optional | property 514 |
+| `disable_preview` | 531 | true/false, optional | property 531 |
+
+## shader_pinch
+
+Pinch Shader Trigger. Object id `2917`.
+
+```
+shader_pinch(x, y, [fade_time], [easing], [center_id], [ease_rate], [player_1], [modifier], [target_x], [shader_opt_ignore_player_particles], [use_x], [shader_opt_disable_all], [use_y], [shader_opt_layer_min], [shader_opt_layer_max], [player_2], [screen_offset_x], [screen_offset_y], [radius], [relative], [disable_preview])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `fade_time` | 10 | number, optional | property 10 |
+| `easing` | 30 | number, optional | easing |
+| `center_id` | 51 | number, optional | property 51 |
+| `ease_rate` | 85 | number, optional | property 85 |
+| `player_1` | 138 | true/false, optional | property 138 |
+| `modifier` | 179 | number, optional | property 179 |
+| `target_x` | 180 | number, optional | property 180 |
+| `shader_opt_ignore_player_particles` | 188 | true/false, optional | property 188 |
+| `use_x` | 190 | true/false, optional | property 190 |
+| `shader_opt_disable_all` | 192 | true/false, optional | property 192 |
+| `use_y` | 194 | true/false, optional | property 194 |
+| `shader_opt_layer_min` | 196 | number, optional | gradient layer |
+| `shader_opt_layer_max` | 197 | number, optional | gradient layer |
+| `player_2` | 200 | true/false, optional | property 200 |
+| `screen_offset_x` | 290 | number, optional | property 290 |
+| `screen_offset_y` | 291 | number, optional | property 291 |
+| `radius` | 512 | number, optional | property 512 |
+| `relative` | 514 | true/false, optional | property 514 |
+| `disable_preview` | 531 | true/false, optional | property 531 |
+
+## shader_gray_scale
+
+Grayscale Shader Trigger. Object id `2919`.
+
+```
+shader_gray_scale(x, y, [fade_time], [easing], [tint_channel], [ease_rate], [target], [shader_opt_ignore_player_particles], [use_tint], [shader_opt_disable_all], [shader_opt_layer_min], [shader_opt_layer_max], [relative], [disable_preview])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `fade_time` | 10 | number, optional | property 10 |
+| `easing` | 30 | number, optional | easing |
+| `tint_channel` | 51 | number, optional | property 51 |
+| `ease_rate` | 85 | number, optional | property 85 |
+| `target` | 176 | number, optional | property 176 |
+| `shader_opt_ignore_player_particles` | 188 | true/false, optional | property 188 |
+| `use_tint` | 190 | true/false, optional | property 190 |
+| `shader_opt_disable_all` | 192 | true/false, optional | property 192 |
+| `shader_opt_layer_min` | 196 | number, optional | gradient layer |
+| `shader_opt_layer_max` | 197 | number, optional | gradient layer |
+| `relative` | 514 | true/false, optional | property 514 |
+| `disable_preview` | 531 | true/false, optional | property 531 |
+
+## shader_sepia
+
+Sepia Shader Trigger. Object id `2920`.
+
+```
+shader_sepia(x, y, [fade_time], [easing], [ease_rate], [target], [shader_opt_ignore_player_particles], [shader_opt_disable_all], [shader_opt_layer_min], [shader_opt_layer_max], [relative], [disable_preview])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `fade_time` | 10 | number, optional | property 10 |
+| `easing` | 30 | number, optional | easing |
+| `ease_rate` | 85 | number, optional | property 85 |
+| `target` | 176 | number, optional | property 176 |
+| `shader_opt_ignore_player_particles` | 188 | true/false, optional | property 188 |
+| `shader_opt_disable_all` | 192 | true/false, optional | property 192 |
+| `shader_opt_layer_min` | 196 | number, optional | gradient layer |
+| `shader_opt_layer_max` | 197 | number, optional | gradient layer |
+| `relative` | 514 | true/false, optional | property 514 |
+| `disable_preview` | 531 | true/false, optional | property 531 |
+
+## shader_invert_color
+
+Invert Color Trigger. Object id `2921`.
+
+```
+shader_invert_color(x, y, [fade_time], [easing], [ease_rate], [target], [r], [g], [shader_opt_ignore_player_particles], [b], [tween_rgb], [shader_opt_disable_all], [clamp_rgb], [shader_opt_layer_min], [shader_opt_layer_max], [relative], [disable_preview])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `fade_time` | 10 | number, optional | property 10 |
+| `easing` | 30 | number, optional | easing |
+| `ease_rate` | 85 | number, optional | property 85 |
+| `target` | 176 | number, optional | property 176 |
+| `r` | 179 | number, optional | property 179 |
+| `g` | 180 | number, optional | property 180 |
+| `shader_opt_ignore_player_particles` | 188 | true/false, optional | property 188 |
+| `b` | 189 | number, optional | property 189 |
+| `tween_rgb` | 190 | true/false, optional | property 190 |
+| `shader_opt_disable_all` | 192 | true/false, optional | property 192 |
+| `clamp_rgb` | 194 | true/false, optional | property 194 |
+| `shader_opt_layer_min` | 196 | number, optional | gradient layer |
+| `shader_opt_layer_max` | 197 | number, optional | gradient layer |
+| `relative` | 514 | true/false, optional | property 514 |
+| `disable_preview` | 531 | true/false, optional | property 531 |
+
+## shader_hue
+
+Hue Shader Trigger. Object id `2922`.
+
+```
+shader_hue(x, y, [fade_time], [easing], [ease_rate], [degrees], [shader_opt_ignore_player_particles], [shader_opt_disable_all], [shader_opt_layer_min], [shader_opt_layer_max], [relative], [disable_preview])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `fade_time` | 10 | number, optional | property 10 |
+| `easing` | 30 | number, optional | easing |
+| `ease_rate` | 85 | number, optional | property 85 |
+| `degrees` | 176 | number, optional | property 176 |
+| `shader_opt_ignore_player_particles` | 188 | true/false, optional | property 188 |
+| `shader_opt_disable_all` | 192 | true/false, optional | property 192 |
+| `shader_opt_layer_min` | 196 | number, optional | gradient layer |
+| `shader_opt_layer_max` | 197 | number, optional | gradient layer |
+| `relative` | 514 | true/false, optional | property 514 |
+| `disable_preview` | 531 | true/false, optional | property 531 |
+
+## shader_edit_color
+
+Edit Color Shader Trigger. Object id `2923`.
+
+```
+shader_edit_color(x, y, [fade_time], [easing], [ease_rate], [cb], [cr], [br], [bg], [shader_opt_ignore_player_particles], [bb], [cg], [shader_opt_disable_all], [shader_opt_layer_min], [shader_opt_layer_max], [relative], [disable_preview])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `fade_time` | 10 | number, optional | property 10 |
+| `easing` | 30 | number, optional | easing |
+| `ease_rate` | 85 | number, optional | property 85 |
+| `cb` | 175 | number, optional | property 175 |
+| `cr` | 176 | number, optional | property 176 |
+| `br` | 179 | number, optional | property 179 |
+| `bg` | 180 | number, optional | property 180 |
+| `shader_opt_ignore_player_particles` | 188 | true/false, optional | property 188 |
+| `bb` | 189 | number, optional | property 189 |
+| `cg` | 191 | number, optional | property 191 |
+| `shader_opt_disable_all` | 192 | true/false, optional | property 192 |
+| `shader_opt_layer_min` | 196 | number, optional | gradient layer |
+| `shader_opt_layer_max` | 197 | number, optional | gradient layer |
+| `relative` | 514 | true/false, optional | property 514 |
+| `disable_preview` | 531 | true/false, optional | property 531 |
+
+## shader_split_screen
+
+Split Screen Shader Trigger. Object id `2924`.
+
+```
+shader_split_screen(x, y, [fade_time], [easing], [ease_rate], [target_x], [shader_opt_ignore_player_particles], [target_y], [use_y], [shader_opt_disable_all], [shader_opt_layer_min], [shader_opt_layer_max], [relative], [disable_preview])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `fade_time` | 10 | number, optional | property 10 |
+| `easing` | 30 | number, optional | easing |
+| `ease_rate` | 85 | number, optional | property 85 |
+| `target_x` | 180 | number, optional | property 180 |
+| `shader_opt_ignore_player_particles` | 188 | true/false, optional | property 188 |
+| `target_y` | 189 | number, optional | property 189 |
+| `use_y` | 190 | true/false, optional | property 190 |
+| `shader_opt_disable_all` | 192 | true/false, optional | property 192 |
+| `shader_opt_layer_min` | 196 | number, optional | gradient layer |
+| `shader_opt_layer_max` | 197 | number, optional | gradient layer |
+| `relative` | 514 | true/false, optional | property 514 |
+| `disable_preview` | 531 | true/false, optional | property 531 |
+
+## edit_mg
+
+Edit Middleground Trigger. Object id `2999`.
+
+```
+edit_mg(x, y, [duration])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `duration` | 10 | number, optional | seconds |
+
+## area_move
+
+Area Move Trigger. Object id `3006`.
+
+```
+area_move(x, y, [duration], [target_id], [center_id], [move_dist], [move_dist_rand], [offset], [offset_rand], [length], [length_rand], [effect_id], [move_angle], [move_angle_rand], [scale_x], [scale_y], [move_x], [move_y], [move_y_rand], [xy_mode], [easing], [easing_rate], [easing_2], [easing_rate_2], [ease_out], [direction], [mod_front], [mod_back], [inwards], [deadzone], [mirrored], [from_opacity], [relative], [priority], [special_center], [deap])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `duration` | 10 | number, optional | seconds |
+| `target_id` | 51 | number, optional | property 51 |
+| `center_id` | 71 | number, optional | property 71 |
+| `move_dist` | 218 | number, optional | units |
+| `move_dist_rand` | 219 | number, optional | units |
+| `offset` | 220 | number, optional | units |
+| `offset_rand` | 221 | number, optional | units |
+| `length` | 222 | number, optional | units |
+| `length_rand` | 223 | number, optional | units |
+| `effect_id` | 225 | number, optional | property 225 |
+| `move_angle` | 231 | number, optional | degrees |
+| `move_angle_rand` | 232 | number, optional | degrees |
+| `scale_x` | 233 | number, optional | property 233 |
+| `scale_y` | 235 | number, optional | property 235 |
+| `move_x` | 237 | number, optional | value is stored in small step |
+| `move_y` | 239 | number, optional | value is stored in small step |
+| `move_y_rand` | 240 | number, optional | units |
+| `xy_mode` | 241 | true/false, optional | property 241 |
+| `easing` | 242 | number, optional | easing |
+| `easing_rate` | 243 | number, optional | property 243 |
+| `easing_2` | 248 | number, optional | easing |
+| `easing_rate_2` | 249 | number, optional | property 249 |
+| `ease_out` | 261 | true/false, optional | property 261 |
+| `direction` | 262 | number, optional | property 262 |
+| `mod_front` | 263 | number, optional | property 263 |
+| `mod_back` | 264 | number, optional | property 264 |
+| `inwards` | 276 | true/false, optional | property 276 |
+| `deadzone` | 282 | number, optional | property 282 |
+| `mirrored` | 283 | true/false, optional | property 283 |
+| `from_opacity` | 286 | number, optional | property 286 |
+| `relative` | 287 | true/false, optional | property 287 |
+| `priority` | 341 | number, optional | property 341 |
+| `special_center` | 538 | number, optional | effect special id |
+| `deap` | 539 | true/false, optional | property 539 |
+
+## area_rotate
+
+Area Rotate Trigger. Object id `3007`.
+
+```
+area_rotate(x, y, [duration], [target_id], [center_id], [offset], [length], [length_rand], [effect_id], [easing], [easing_rate], [easing_rate_2], [direction], [mod_front], [mod_back], [rotate], [rotate_rand], [inwards], [deadzone], [mirrored], [from_opacity], [special_center])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `duration` | 10 | number, optional | seconds |
+| `target_id` | 51 | number, optional | property 51 |
+| `center_id` | 71 | number, optional | property 71 |
+| `offset` | 220 | number, optional | units |
+| `length` | 222 | number, optional | units |
+| `length_rand` | 223 | number, optional | units |
+| `effect_id` | 225 | number, optional | property 225 |
+| `easing` | 242 | number, optional | easing |
+| `easing_rate` | 243 | number, optional | property 243 |
+| `easing_rate_2` | 249 | number, optional | property 249 |
+| `direction` | 262 | number, optional | property 262 |
+| `mod_front` | 263 | number, optional | property 263 |
+| `mod_back` | 264 | number, optional | property 264 |
+| `rotate` | 270 | number, optional | property 270 |
+| `rotate_rand` | 271 | number, optional | property 271 |
+| `inwards` | 276 | true/false, optional | property 276 |
+| `deadzone` | 282 | number, optional | property 282 |
+| `mirrored` | 283 | true/false, optional | property 283 |
+| `from_opacity` | 286 | number, optional | property 286 |
+| `special_center` | 538 | number, optional | effect special id |
+
+## area_scale
+
+Area Scale Trigger. Object id `3008`.
+
+```
+area_scale(x, y, [duration], [target_id], [center_id], [offset_rand], [length], [length_rand], [effect_id], [scale_x], [scale_y], [easing], [easing_rate], [easing_2], [easing_rate_2], [direction], [mod_front], [mod_back], [inwards], [deadzone], [mirrored], [from_opacity], [priority], [special_center], [deap])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `duration` | 10 | number, optional | seconds |
+| `target_id` | 51 | number, optional | property 51 |
+| `center_id` | 71 | number, optional | property 71 |
+| `offset_rand` | 221 | number, optional | units |
+| `length` | 222 | number, optional | units |
+| `length_rand` | 223 | number, optional | units |
+| `effect_id` | 225 | number, optional | property 225 |
+| `scale_x` | 233 | number, optional | property 233 |
+| `scale_y` | 235 | number, optional | property 235 |
+| `easing` | 242 | number, optional | easing |
+| `easing_rate` | 243 | number, optional | property 243 |
+| `easing_2` | 248 | number, optional | easing |
+| `easing_rate_2` | 249 | number, optional | property 249 |
+| `direction` | 262 | number, optional | property 262 |
+| `mod_front` | 263 | number, optional | property 263 |
+| `mod_back` | 264 | number, optional | property 264 |
+| `inwards` | 276 | true/false, optional | property 276 |
+| `deadzone` | 282 | number, optional | property 282 |
+| `mirrored` | 283 | true/false, optional | property 283 |
+| `from_opacity` | 286 | number, optional | property 286 |
+| `priority` | 341 | number, optional | property 341 |
+| `special_center` | 538 | number, optional | effect special id |
+| `deap` | 539 | true/false, optional | property 539 |
+
+## area_fade
+
+Area Fade Trigger. Object id `3009`.
+
+```
+area_fade(x, y, [duration], [target_id], [center_id], [offset], [length], [length_rand], [effect_id], [easing_rate], [easing_rate_2], [direction], [mod_front], [mod_back], [to_opacity], [inwards], [deadzone], [mirrored], [from_opacity], [special_center])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `duration` | 10 | number, optional | seconds |
+| `target_id` | 51 | number, optional | property 51 |
+| `center_id` | 71 | number, optional | property 71 |
+| `offset` | 220 | number, optional | units |
+| `length` | 222 | number, optional | units |
+| `length_rand` | 223 | number, optional | units |
+| `effect_id` | 225 | number, optional | property 225 |
+| `easing_rate` | 243 | number, optional | property 243 |
+| `easing_rate_2` | 249 | number, optional | property 249 |
+| `direction` | 262 | number, optional | property 262 |
+| `mod_front` | 263 | number, optional | property 263 |
+| `mod_back` | 264 | number, optional | property 264 |
+| `to_opacity` | 275 | number, optional | property 275 |
+| `inwards` | 276 | true/false, optional | property 276 |
+| `deadzone` | 282 | number, optional | property 282 |
+| `mirrored` | 283 | true/false, optional | property 283 |
+| `from_opacity` | 286 | number, optional | property 286 |
+| `special_center` | 538 | number, optional | effect special id |
+
+## area_tint
+
+Area Tint Trigger. Object id `3010`.
+
+```
+area_tint(x, y, [duration], [hsv], [target_id], [main_only], [detail_only], [center_id], [offset], [offset_rand], [length], [length_rand], [effect_id], [scale_x], [scale_y], [easing_rate], [easing_rate_2], [offset_y_rand], [tint_channel], [direction], [mod_front], [mod_back], [tint], [inwards], [enable_hsv], [deadzone], [mirrored], [from_opacity], [priority], [special_center], [deap])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `duration` | 10 | number, optional | seconds |
+| `hsv` | 49 | text, optional | hsv |
+| `target_id` | 51 | number, optional | property 51 |
+| `main_only` | 65 | true/false, optional | property 65 |
+| `detail_only` | 66 | true/false, optional | property 66 |
+| `center_id` | 71 | number, optional | property 71 |
+| `offset` | 220 | number, optional | units |
+| `offset_rand` | 221 | number, optional | units |
+| `length` | 222 | number, optional | units |
+| `length_rand` | 223 | number, optional | units |
+| `effect_id` | 225 | number, optional | property 225 |
+| `scale_x` | 233 | number, optional | property 233 |
+| `scale_y` | 235 | number, optional | property 235 |
+| `easing_rate` | 243 | number, optional | property 243 |
+| `easing_rate_2` | 249 | number, optional | property 249 |
+| `offset_y_rand` | 253 | number, optional | units |
+| `tint_channel` | 260 | number, optional | property 260 |
+| `direction` | 262 | number, optional | property 262 |
+| `mod_front` | 263 | number, optional | property 263 |
+| `mod_back` | 264 | number, optional | property 264 |
+| `tint` | 265 | number, optional | property 265 |
+| `inwards` | 276 | true/false, optional | property 276 |
+| `enable_hsv` | 278 | true/false, optional | property 278 |
+| `deadzone` | 282 | number, optional | property 282 |
+| `mirrored` | 283 | true/false, optional | property 283 |
+| `from_opacity` | 286 | number, optional | property 286 |
+| `priority` | 341 | number, optional | property 341 |
+| `special_center` | 538 | number, optional | effect special id |
+| `deap` | 539 | true/false, optional | property 539 |
+
+## edit_area_move
+
+Edit Area Move Trigger. Object id `3011`.
+
+```
+edit_area_move(x, y, [duration], [target_id], [move_dist], [move_dist_rand], [offset], [offset_rand], [length], [length_rand], [move_angle], [move_angle_rand], [scale_x], [scale_x_rand], [scale_y], [scale_y_rand], [move_x], [move_x_rand], [move_y], [move_y_rand], [xy_mode], [easing], [easing_rate], [easing_rate_2], [offset_y], [offset_y_rand], [mod_front], [mod_back], [tint], [rotate], [rotate_rand], [to_opacity], [deadzone], [m_285], [from_opacity], [rfade], [use_effect_id])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `duration` | 10 | number, optional | seconds |
+| `target_id` | 51 | number, optional | property 51 |
+| `move_dist` | 218 | number, optional | units |
+| `move_dist_rand` | 219 | number, optional | units |
+| `offset` | 220 | number, optional | units |
+| `offset_rand` | 221 | number, optional | units |
+| `length` | 222 | number, optional | units |
+| `length_rand` | 223 | number, optional | units |
+| `move_angle` | 231 | number, optional | degrees |
+| `move_angle_rand` | 232 | number, optional | degrees |
+| `scale_x` | 233 | number, optional | property 233 |
+| `scale_x_rand` | 234 | number, optional | property 234 |
+| `scale_y` | 235 | number, optional | property 235 |
+| `scale_y_rand` | 236 | number, optional | property 236 |
+| `move_x` | 237 | number, optional | value is stored in small step |
+| `move_x_rand` | 238 | number, optional | units |
+| `move_y` | 239 | number, optional | value is stored in small step |
+| `move_y_rand` | 240 | number, optional | units |
+| `xy_mode` | 241 | true/false, optional | property 241 |
+| `easing` | 242 | number, optional | easing |
+| `easing_rate` | 243 | number, optional | property 243 |
+| `easing_rate_2` | 249 | number, optional | property 249 |
+| `offset_y` | 252 | number, optional | units |
+| `offset_y_rand` | 253 | number, optional | units |
+| `mod_front` | 263 | number, optional | property 263 |
+| `mod_back` | 264 | number, optional | property 264 |
+| `tint` | 265 | number, optional | property 265 |
+| `rotate` | 270 | number, optional | property 270 |
+| `rotate_rand` | 271 | number, optional | property 271 |
+| `to_opacity` | 275 | number, optional | property 275 |
+| `deadzone` | 282 | number, optional | property 282 |
+| `m_285` | 285 | number, optional | property 285 |
+| `from_opacity` | 286 | number, optional | property 286 |
+| `rfade` | 288 | number, optional | units |
+| `use_effect_id` | 355 | true/false, optional | property 355 |
+
+## edit_area_rotate
+
+Edit Area Rotate Trigger. Object id `3012`.
+
+```
+edit_area_rotate(x, y, [duration], [target_id], [move_dist], [move_dist_rand], [offset], [offset_rand], [length], [length_rand], [move_angle], [move_angle_rand], [scale_x], [scale_x_rand], [scale_y], [scale_y_rand], [move_x], [move_x_rand], [move_y], [move_y_rand], [easing], [easing_rate], [easing_rate_2], [offset_y], [offset_y_rand], [mod_front], [mod_back], [tint], [rotate], [rotate_rand], [to_opacity], [deadzone], [m_285], [from_opacity], [rfade], [use_effect_id])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `duration` | 10 | number, optional | seconds |
+| `target_id` | 51 | number, optional | property 51 |
+| `move_dist` | 218 | number, optional | units |
+| `move_dist_rand` | 219 | number, optional | units |
+| `offset` | 220 | number, optional | units |
+| `offset_rand` | 221 | number, optional | units |
+| `length` | 222 | number, optional | units |
+| `length_rand` | 223 | number, optional | units |
+| `move_angle` | 231 | number, optional | degrees |
+| `move_angle_rand` | 232 | number, optional | degrees |
+| `scale_x` | 233 | number, optional | property 233 |
+| `scale_x_rand` | 234 | number, optional | property 234 |
+| `scale_y` | 235 | number, optional | property 235 |
+| `scale_y_rand` | 236 | number, optional | property 236 |
+| `move_x` | 237 | number, optional | value is stored in small step |
+| `move_x_rand` | 238 | number, optional | units |
+| `move_y` | 239 | number, optional | value is stored in small step |
+| `move_y_rand` | 240 | number, optional | units |
+| `easing` | 242 | number, optional | easing |
+| `easing_rate` | 243 | number, optional | property 243 |
+| `easing_rate_2` | 249 | number, optional | property 249 |
+| `offset_y` | 252 | number, optional | units |
+| `offset_y_rand` | 253 | number, optional | units |
+| `mod_front` | 263 | number, optional | property 263 |
+| `mod_back` | 264 | number, optional | property 264 |
+| `tint` | 265 | number, optional | property 265 |
+| `rotate` | 270 | number, optional | property 270 |
+| `rotate_rand` | 271 | number, optional | property 271 |
+| `to_opacity` | 275 | number, optional | property 275 |
+| `deadzone` | 282 | number, optional | property 282 |
+| `m_285` | 285 | number, optional | property 285 |
+| `from_opacity` | 286 | number, optional | property 286 |
+| `rfade` | 288 | number, optional | units |
+| `use_effect_id` | 355 | true/false, optional | property 355 |
+
+## edit_area_scale
+
+Edit Area Scale Trigger. Object id `3013`.
+
+```
+edit_area_scale(x, y, [duration], [target_id], [move_dist], [move_dist_rand], [offset], [offset_rand], [length], [length_rand], [move_angle], [move_angle_rand], [scale_x], [scale_x_rand], [scale_y], [scale_y_rand], [move_x], [move_x_rand], [move_y], [move_y_rand], [easing], [easing_rate], [easing_rate_2], [offset_y], [offset_y_rand], [mod_front], [mod_back], [tint], [rotate], [rotate_rand], [to_opacity], [deadzone], [m_285], [from_opacity], [rfade], [use_effect_id])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `duration` | 10 | number, optional | seconds |
+| `target_id` | 51 | number, optional | property 51 |
+| `move_dist` | 218 | number, optional | units |
+| `move_dist_rand` | 219 | number, optional | units |
+| `offset` | 220 | number, optional | units |
+| `offset_rand` | 221 | number, optional | units |
+| `length` | 222 | number, optional | units |
+| `length_rand` | 223 | number, optional | units |
+| `move_angle` | 231 | number, optional | degrees |
+| `move_angle_rand` | 232 | number, optional | degrees |
+| `scale_x` | 233 | number, optional | property 233 |
+| `scale_x_rand` | 234 | number, optional | property 234 |
+| `scale_y` | 235 | number, optional | property 235 |
+| `scale_y_rand` | 236 | number, optional | property 236 |
+| `move_x` | 237 | number, optional | value is stored in small step |
+| `move_x_rand` | 238 | number, optional | units |
+| `move_y` | 239 | number, optional | value is stored in small step |
+| `move_y_rand` | 240 | number, optional | units |
+| `easing` | 242 | number, optional | easing |
+| `easing_rate` | 243 | number, optional | property 243 |
+| `easing_rate_2` | 249 | number, optional | property 249 |
+| `offset_y` | 252 | number, optional | units |
+| `offset_y_rand` | 253 | number, optional | units |
+| `mod_front` | 263 | number, optional | property 263 |
+| `mod_back` | 264 | number, optional | property 264 |
+| `tint` | 265 | number, optional | property 265 |
+| `rotate` | 270 | number, optional | property 270 |
+| `rotate_rand` | 271 | number, optional | property 271 |
+| `to_opacity` | 275 | number, optional | property 275 |
+| `deadzone` | 282 | number, optional | property 282 |
+| `m_285` | 285 | number, optional | property 285 |
+| `from_opacity` | 286 | number, optional | property 286 |
+| `rfade` | 288 | number, optional | units |
+| `use_effect_id` | 355 | true/false, optional | property 355 |
+
+## edit_area_fade
+
+Edit Area Fade Trigger. Object id `3014`.
+
+```
+edit_area_fade(x, y, [duration], [target_id], [move_dist], [move_dist_rand], [offset], [offset_rand], [length], [length_rand], [move_angle], [move_angle_rand], [scale_x], [scale_x_rand], [scale_y], [scale_y_rand], [move_x], [move_x_rand], [move_y], [move_y_rand], [easing], [easing_rate], [easing_rate_2], [offset_y], [offset_y_rand], [mod_front], [mod_back], [tint], [rotate], [rotate_rand], [to_opacity], [deadzone], [m_285], [from_opacity], [rfade], [use_effect_id])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `duration` | 10 | number, optional | seconds |
+| `target_id` | 51 | number, optional | property 51 |
+| `move_dist` | 218 | number, optional | units |
+| `move_dist_rand` | 219 | number, optional | units |
+| `offset` | 220 | number, optional | units |
+| `offset_rand` | 221 | number, optional | units |
+| `length` | 222 | number, optional | units |
+| `length_rand` | 223 | number, optional | units |
+| `move_angle` | 231 | number, optional | degrees |
+| `move_angle_rand` | 232 | number, optional | degrees |
+| `scale_x` | 233 | number, optional | property 233 |
+| `scale_x_rand` | 234 | number, optional | property 234 |
+| `scale_y` | 235 | number, optional | property 235 |
+| `scale_y_rand` | 236 | number, optional | property 236 |
+| `move_x` | 237 | number, optional | value is stored in small step |
+| `move_x_rand` | 238 | number, optional | units |
+| `move_y` | 239 | number, optional | value is stored in small step |
+| `move_y_rand` | 240 | number, optional | units |
+| `easing` | 242 | number, optional | easing |
+| `easing_rate` | 243 | number, optional | property 243 |
+| `easing_rate_2` | 249 | number, optional | property 249 |
+| `offset_y` | 252 | number, optional | units |
+| `offset_y_rand` | 253 | number, optional | units |
+| `mod_front` | 263 | number, optional | property 263 |
+| `mod_back` | 264 | number, optional | property 264 |
+| `tint` | 265 | number, optional | property 265 |
+| `rotate` | 270 | number, optional | property 270 |
+| `rotate_rand` | 271 | number, optional | property 271 |
+| `to_opacity` | 275 | number, optional | property 275 |
+| `deadzone` | 282 | number, optional | property 282 |
+| `m_285` | 285 | number, optional | property 285 |
+| `from_opacity` | 286 | number, optional | property 286 |
+| `rfade` | 288 | number, optional | units |
+| `use_effect_id` | 355 | true/false, optional | property 355 |
+
+## edit_area_tint
+
+Edit Area Tint Trigger. Object id `3015`.
+
+```
+edit_area_tint(x, y, [duration], [hsv], [target_id], [move_dist], [move_dist_rand], [offset], [offset_rand], [length], [length_rand], [move_angle], [move_angle_rand], [scale_x], [scale_x_rand], [scale_y], [scale_y_rand], [move_x], [move_x_rand], [move_y], [move_y_rand], [easing], [easing_rate], [easing_rate_2], [offset_y], [offset_y_rand], [mod_front], [mod_back], [tint], [rotate], [rotate_rand], [to_opacity], [enable_hsv], [deadzone], [m_285], [from_opacity], [rfade], [use_effect_id])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `duration` | 10 | number, optional | seconds |
+| `hsv` | 49 | text, optional | hsv |
+| `target_id` | 51 | number, optional | property 51 |
+| `move_dist` | 218 | number, optional | units |
+| `move_dist_rand` | 219 | number, optional | units |
+| `offset` | 220 | number, optional | units |
+| `offset_rand` | 221 | number, optional | units |
+| `length` | 222 | number, optional | units |
+| `length_rand` | 223 | number, optional | units |
+| `move_angle` | 231 | number, optional | degrees |
+| `move_angle_rand` | 232 | number, optional | degrees |
+| `scale_x` | 233 | number, optional | property 233 |
+| `scale_x_rand` | 234 | number, optional | property 234 |
+| `scale_y` | 235 | number, optional | property 235 |
+| `scale_y_rand` | 236 | number, optional | property 236 |
+| `move_x` | 237 | number, optional | value is stored in small step |
+| `move_x_rand` | 238 | number, optional | units |
+| `move_y` | 239 | number, optional | value is stored in small step |
+| `move_y_rand` | 240 | number, optional | units |
+| `easing` | 242 | number, optional | easing |
+| `easing_rate` | 243 | number, optional | property 243 |
+| `easing_rate_2` | 249 | number, optional | property 249 |
+| `offset_y` | 252 | number, optional | units |
+| `offset_y_rand` | 253 | number, optional | units |
+| `mod_front` | 263 | number, optional | property 263 |
+| `mod_back` | 264 | number, optional | property 264 |
+| `tint` | 265 | number, optional | property 265 |
+| `rotate` | 270 | number, optional | property 270 |
+| `rotate_rand` | 271 | number, optional | property 271 |
+| `to_opacity` | 275 | number, optional | property 275 |
+| `enable_hsv` | 278 | true/false, optional | property 278 |
+| `deadzone` | 282 | number, optional | property 282 |
+| `m_285` | 285 | number, optional | property 285 |
+| `from_opacity` | 286 | number, optional | property 286 |
+| `rfade` | 288 | number, optional | units |
+| `use_effect_id` | 355 | true/false, optional | property 355 |
+
+## adv_follow
+
+Advanced Follow Trigger. Object id `3016`.
+
+```
+adv_follow(x, y, [target_id], [follow_id], [player_1], [player_2], [corner], [delay], [delay_rand], [max_speed], [max_speed_rand], [start_speed], [start_speed_rand], [target_dir], [x_only], [y_only], [max_range], [max_range_rand], [m_310], [m_311], [m_312], [m_313], [m_314], [m_315], [steer], [steer_rand], [steer_low], [steer_low_rand], [steer_high], [steer_high_rand], [speed_range_low], [speed_range_low_rand], [speed_range_high], [speed_range_high_rand], [break_force], [break_force_rand], [break_angle], [break_angle_rand], [break_steer], [break_steer_rand], [break_steer_speed_limit], [break_steer_speed_limit_rand], [acceleration], [acceleration_rand], [ignore_disabled], [steer_low_check], [steer_high_check], [rotate_dir], [rot_offset], [near_accel], [near_accel_rand], [near_dist], [near_dist_rand], [easing], [easing_rand], [rot_easing], [rot_deadzone], [priority], [max_range_ref], [mode], [friction], [friction_rand], [start_speed_ref], [near_friction], [near_friction_rand], [start_dir], [start_dir_rand], [start_dir_ref], [exclusive], [init])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `target_id` | 51 | number, optional | property 51 |
+| `follow_id` | 71 | number, optional | property 71 |
+| `player_1` | 138 | true/false, optional | property 138 |
+| `player_2` | 200 | true/false, optional | property 200 |
+| `corner` | 201 | true/false, optional | property 201 |
+| `delay` | 292 | number, optional | seconds |
+| `delay_rand` | 293 | number, optional | seconds |
+| `max_speed` | 298 | number, optional | units / tick |
+| `max_speed_rand` | 299 | number, optional | units / tick |
+| `start_speed` | 300 | number, optional | units / tick |
+| `start_speed_rand` | 301 | number, optional | units / tick |
+| `target_dir` | 305 | true/false, optional | property 305 |
+| `x_only` | 306 | true/false, optional | property 306 |
+| `y_only` | 307 | true/false, optional | property 307 |
+| `max_range` | 308 | number, optional | units |
+| `max_range_rand` | 309 | number, optional | units |
+| `m_310` | 310 | number, optional | property 310 |
+| `m_311` | 311 | number, optional | property 311 |
+| `m_312` | 312 | number, optional | property 312 |
+| `m_313` | 313 | number, optional | property 313 |
+| `m_314` | 314 | number, optional | property 314 |
+| `m_315` | 315 | number, optional | property 315 |
+| `steer` | 316 | number, optional | property 316 |
+| `steer_rand` | 317 | number, optional | property 317 |
+| `steer_low` | 318 | number, optional | property 318 |
+| `steer_low_rand` | 319 | number, optional | property 319 |
+| `steer_high` | 320 | number, optional | property 320 |
+| `steer_high_rand` | 321 | number, optional | property 321 |
+| `speed_range_low` | 322 | number, optional | property 322 |
+| `speed_range_low_rand` | 323 | number, optional | property 323 |
+| `speed_range_high` | 324 | number, optional | property 324 |
+| `speed_range_high_rand` | 325 | number, optional | property 325 |
+| `break_force` | 326 | number, optional | property 326 |
+| `break_force_rand` | 327 | number, optional | property 327 |
+| `break_angle` | 328 | number, optional | property 328 |
+| `break_angle_rand` | 329 | number, optional | property 329 |
+| `break_steer` | 330 | number, optional | property 330 |
+| `break_steer_rand` | 331 | number, optional | property 331 |
+| `break_steer_speed_limit` | 332 | number, optional | property 332 |
+| `break_steer_speed_limit_rand` | 333 | number, optional | property 333 |
+| `acceleration` | 334 | number, optional | property 334 |
+| `acceleration_rand` | 335 | number, optional | property 335 |
+| `ignore_disabled` | 336 | true/false, optional | property 336 |
+| `steer_low_check` | 337 | true/false, optional | property 337 |
+| `steer_high_check` | 338 | true/false, optional | property 338 |
+| `rotate_dir` | 339 | true/false, optional | property 339 |
+| `rot_offset` | 340 | number, optional | property 340 |
+| `near_accel` | 357 | number, optional | property 357 |
+| `near_accel_rand` | 358 | number, optional | property 358 |
+| `near_dist` | 359 | number, optional | property 359 |
+| `near_dist_rand` | 360 | number, optional | property 360 |
+| `easing` | 361 | number, optional | property 361 |
+| `easing_rand` | 362 | number, optional | property 362 |
+| `rot_easing` | 363 | number, optional | property 363 |
+| `rot_deadzone` | 364 | number, optional | property 364 |
+| `priority` | 365 | number, optional | property 365 |
+| `max_range_ref` | 366 | number, optional | property 366 |
+| `mode` | 367 | number, optional | adv follow mode |
+| `friction` | 558 | number, optional | property 558 |
+| `friction_rand` | 559 | number, optional | property 559 |
+| `start_speed_ref` | 560 | number, optional | property 560 |
+| `near_friction` | 561 | number, optional | property 561 |
+| `near_friction_rand` | 562 | number, optional | property 562 |
+| `start_dir` | 563 | number, optional | property 563 |
+| `start_dir_rand` | 564 | number, optional | property 564 |
+| `start_dir_ref` | 565 | number, optional | property 565 |
+| `exclusive` | 571 | true/false, optional | property 571 |
+| `init` | 572 | number, optional | adv follow init |
+
+## enter_move
+
+Enter Move Trigger. Object id `3017`.
+
+```
+enter_move(x, y, [duration], [enter_only], [move_dist], [offset], [length], [effect_id], [move_angle], [move_x], [move_x_rand], [move_y], [move_y_rand], [xy_mode], [easing], [easing_rate], [easing_rate_2], [mod_front], [mod_back], [enter_channel])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `duration` | 10 | number, optional | seconds |
+| `enter_only` | 217 | number, optional | enter mode |
+| `move_dist` | 218 | number, optional | units |
+| `offset` | 220 | number, optional | units |
+| `length` | 222 | number, optional | units |
+| `effect_id` | 225 | number, optional | property 225 |
+| `move_angle` | 231 | number, optional | degrees |
+| `move_x` | 237 | number, optional | value is stored in small step |
+| `move_x_rand` | 238 | number, optional | units |
+| `move_y` | 239 | number, optional | value is stored in small step |
+| `move_y_rand` | 240 | number, optional | units |
+| `xy_mode` | 241 | true/false, optional | property 241 |
+| `easing` | 242 | number, optional | easing |
+| `easing_rate` | 243 | number, optional | property 243 |
+| `easing_rate_2` | 249 | number, optional | property 249 |
+| `mod_front` | 263 | number, optional | property 263 |
+| `mod_back` | 264 | number, optional | property 264 |
+| `enter_channel` | 344 | number, optional | property 344 |
+
+## enter_rotate
+
+Enter Rotate Trigger. Object id `3018`.
+
+```
+enter_rotate(x, y, [duration], [enter_only], [offset], [length], [effect_id], [easing], [easing_rate], [easing_rate_2], [mod_front], [mod_back], [rotate], [enter_channel])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `duration` | 10 | number, optional | seconds |
+| `enter_only` | 217 | number, optional | enter mode |
+| `offset` | 220 | number, optional | units |
+| `length` | 222 | number, optional | units |
+| `effect_id` | 225 | number, optional | property 225 |
+| `easing` | 242 | number, optional | easing |
+| `easing_rate` | 243 | number, optional | property 243 |
+| `easing_rate_2` | 249 | number, optional | property 249 |
+| `mod_front` | 263 | number, optional | property 263 |
+| `mod_back` | 264 | number, optional | property 264 |
+| `rotate` | 270 | number, optional | property 270 |
+| `enter_channel` | 344 | number, optional | property 344 |
+
+## enter_scale
+
+Enter Scale Trigger. Object id `3019`.
+
+```
+enter_scale(x, y, [duration], [enter_only], [offset], [length], [effect_id], [scale_x], [scale_y], [easing], [easing_rate], [easing_rate_2], [mod_front], [mod_back], [enter_channel])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `duration` | 10 | number, optional | seconds |
+| `enter_only` | 217 | number, optional | enter mode |
+| `offset` | 220 | number, optional | units |
+| `length` | 222 | number, optional | units |
+| `effect_id` | 225 | number, optional | property 225 |
+| `scale_x` | 233 | number, optional | property 233 |
+| `scale_y` | 235 | number, optional | property 235 |
+| `easing` | 242 | number, optional | easing |
+| `easing_rate` | 243 | number, optional | property 243 |
+| `easing_rate_2` | 249 | number, optional | property 249 |
+| `mod_front` | 263 | number, optional | property 263 |
+| `mod_back` | 264 | number, optional | property 264 |
+| `enter_channel` | 344 | number, optional | property 344 |
+
+## enter_fade
+
+Enter Fade Trigger. Object id `3020`.
+
+```
+enter_fade(x, y, [duration], [offset], [length], [easing], [easing_rate], [easing_rate_2], [mod_front], [mod_back], [enter_channel])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `duration` | 10 | number, optional | seconds |
+| `offset` | 220 | number, optional | units |
+| `length` | 222 | number, optional | units |
+| `easing` | 242 | number, optional | easing |
+| `easing_rate` | 243 | number, optional | property 243 |
+| `easing_rate_2` | 249 | number, optional | property 249 |
+| `mod_front` | 263 | number, optional | property 263 |
+| `mod_back` | 264 | number, optional | property 264 |
+| `enter_channel` | 344 | number, optional | property 344 |
+
+## enter_tint
+
+Enter Tint Trigger. Object id `3021`.
+
+```
+enter_tint(x, y, [duration], [hsv], [enter_only], [offset], [length], [effect_id], [easing], [easing_rate], [easing_rate_2], [tint_channel], [mod_front], [mod_back], [tint], [enable_hsv], [enter_channel])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `duration` | 10 | number, optional | seconds |
+| `hsv` | 49 | text, optional | hsv |
+| `enter_only` | 217 | number, optional | enter mode |
+| `offset` | 220 | number, optional | units |
+| `length` | 222 | number, optional | units |
+| `effect_id` | 225 | number, optional | property 225 |
+| `easing` | 242 | number, optional | easing |
+| `easing_rate` | 243 | number, optional | property 243 |
+| `easing_rate_2` | 249 | number, optional | property 249 |
+| `tint_channel` | 260 | number, optional | property 260 |
+| `mod_front` | 263 | number, optional | property 263 |
+| `mod_back` | 264 | number, optional | property 264 |
+| `tint` | 265 | number, optional | property 265 |
+| `enable_hsv` | 278 | true/false, optional | property 278 |
+| `enter_channel` | 344 | number, optional | property 344 |
+
+## teleport
+
+Teleport Trigger. Object id `3022`.
+
+```
+teleport(x, y, [target_id], [smooth_ease], [use_force], [force], [redirect_force], [force_min], [force_max], [force_mod], [keep_offset], [ignore_x], [ignore_y], [gravity], [additive_force], [instant_camera], [snap_ground], [redirect_dash])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `target_id` | 51 | number, optional | property 51 |
+| `smooth_ease` | 55 | true/false, optional | property 55 |
+| `use_force` | 345 | true/false, optional | property 345 |
+| `force` | 346 | number, optional | property 346 |
+| `redirect_force` | 347 | true/false, optional | property 347 |
+| `force_min` | 348 | number, optional | property 348 |
+| `force_max` | 349 | number, optional | property 349 |
+| `force_mod` | 350 | number, optional | property 350 |
+| `keep_offset` | 351 | true/false, optional | property 351 |
+| `ignore_x` | 352 | true/false, optional | property 352 |
+| `ignore_y` | 353 | true/false, optional | property 353 |
+| `gravity` | 354 | number, optional | gravity mode |
+| `additive_force` | 443 | true/false, optional | property 443 |
+| `instant_camera` | 464 | true/false, optional | property 464 |
+| `snap_ground` | 510 | true/false, optional | property 510 |
+| `redirect_dash` | 591 | true/false, optional | property 591 |
+
+## enter_stop
+
+Enter Stop Trigger. Object id `3023`.
+
+```
+enter_stop(x, y, [duration], [effect_id], [easing_rate], [easing_rate_2], [mod_front], [mod_back], [enter_channel])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `duration` | 10 | number, optional | seconds |
+| `effect_id` | 225 | number, optional | property 225 |
+| `easing_rate` | 243 | number, optional | property 243 |
+| `easing_rate_2` | 249 | number, optional | property 249 |
+| `mod_front` | 263 | number, optional | property 263 |
+| `mod_back` | 264 | number, optional | property 264 |
+| `enter_channel` | 344 | number, optional | property 344 |
+
+## area_stop
+
+Area Stop Trigger. Object id `3024`.
+
+```
+area_stop(x, y, [duration], [target_id], [easing_rate], [easing_rate_2], [mod_front], [mod_back])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `duration` | 10 | number, optional | seconds |
+| `target_id` | 51 | number, optional | property 51 |
+| `easing_rate` | 243 | number, optional | property 243 |
+| `easing_rate_2` | 249 | number, optional | property 249 |
+| `mod_front` | 263 | number, optional | property 263 |
+| `mod_back` | 264 | number, optional | property 264 |
+
+## change_bg
+
+Change Background Trigger. Object id `3029`.
+
+```
+change_bg(x, y, [bg_id])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `bg_id` | 533 | number, optional | property 533 |
+
+## change_gr
+
+Change Ground Trigger. Object id `3030`.
+
+```
+change_gr(x, y, [gr_id])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `gr_id` | 533 | number, optional | property 533 |
+
+## change_mg
+
+Change Middleground Trigger. Object id `3031`.
+
+```
+change_mg(x, y, [mg_id])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `mg_id` | 533 | number, optional | property 533 |
+
+## keyframe
+
+Keyframe Point. Object id `3032`.
+
+```
+keyframe(x, y, [duration], [easing], [group_id], [spawn_id], [ease_rate], [key_id], [index], [ref_only], [close_loop], [prox], [curve], [time_mode], [preview_art], [auto_layer], [line_opacity], [spin_direction], [full_rotations], [spawn_delay])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `duration` | 10 | number, optional | seconds |
+| `easing` | 30 | number, optional | easing |
+| `group_id` | 51 | number, optional | property 51 |
+| `spawn_id` | 71 | number, optional | property 71 |
+| `ease_rate` | 85 | number, optional | property 85 |
+| `key_id` | 373 | number, optional | property 373 |
+| `index` | 374 | number, optional | property 374 |
+| `ref_only` | 375 | true/false, optional | property 375 |
+| `close_loop` | 376 | true/false, optional | property 376 |
+| `prox` | 377 | true/false, optional | property 377 |
+| `curve` | 378 | true/false, optional | property 378 |
+| `time_mode` | 379 | number, optional | keyframe ref mode |
+| `preview_art` | 380 | true/false, optional | property 380 |
+| `auto_layer` | 459 | true/false, optional | property 459 |
+| `line_opacity` | 524 | number, optional | property 524 |
+| `spin_direction` | 536 | number, optional | keyframe spin |
+| `full_rotations` | 537 | number, optional | property 537 |
+| `spawn_delay` | 557 | number, optional | property 557 |
+
+## animate_keyframe
+
+Keyframe Animation Trigger. Object id `3033`.
+
+```
+animate_keyframe(x, y, [target_id], [parent_id], [animation_id], [time_mod], [pos_x_mod], [rotation_mod], [scale_x_mod], [pos_y_mod], [scale_y_mod])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `target_id` | 51 | number, optional | property 51 |
+| `parent_id` | 71 | number, optional | property 71 |
+| `animation_id` | 76 | number, optional | property 76 |
+| `time_mod` | 520 | number, optional | property 520 |
+| `pos_x_mod` | 521 | number, optional | property 521 |
+| `rotation_mod` | 522 | number, optional | property 522 |
+| `scale_x_mod` | 523 | number, optional | property 523 |
+| `pos_y_mod` | 545 | number, optional | property 545 |
+| `scale_y_mod` | 546 | number, optional | property 546 |
+
+## edit_sfx
+
+Edit SFX Trigger. Object id `3603`.
+
+```
+edit_sfx(x, y, [duration], [target_id], [m_138])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `duration` | 10 | number, optional | seconds |
+| `target_id` | 51 | number, optional | property 51 |
+| `m_138` | 138 | true/false, optional | property 138 |
+
+## event
+
+Event Trigger. Object id `3604`.
+
+```
+event(x, y, [spawn_id], [events], [m_431], [extra_id_1], [extra_id_2])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `spawn_id` | 51 | number, optional | property 51 |
+| `events` | 430 | text, optional | events |
+| `m_431` | 431 | true/false, optional | property 431 |
+| `extra_id_1` | 447 | number, optional | property 447 |
+| `extra_id_2` | 525 | number, optional | select player |
+
+## edit_song
+
+Edit Song Trigger. Object id `3605`.
+
+```
+edit_song(x, y, [duration], [target_id], [m_138])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `duration` | 10 | number, optional | seconds |
+| `target_id` | 51 | number, optional | property 51 |
+| `m_138` | 138 | true/false, optional | property 138 |
+
+## sequence
+
+Sequence Trigger. Object id `3607`.
+
+```
+sequence(x, y, [sequence], [mode], [min_interval], [reset_time], [reset_type], [unique_remap])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `sequence` | 435 | text, optional | group counts |
+| `mode` | 436 | number, optional | sequence mode |
+| `min_interval` | 437 | number, optional | seconds |
+| `reset_time` | 438 | number, optional | seconds |
+| `reset_type` | 439 | number, optional | sequence reset |
+| `unique_remap` | 505 | true/false, optional | property 505 |
+
+## spawn_particle
+
+Spawn Particle Trigger. Object id `3608`.
+
+```
+spawn_particle(x, y, [particle_group], [position_group], [offset_x], [offset_y], [offvar_x], [offvar_y], [match_rot], [rotation], [rotation_rand], [scale], [scale_rand])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `particle_group` | 51 | number, optional | duplicated |
+| `position_group` | 71 | number, optional | property 71 |
+| `offset_x` | 547 | number, optional | property 547 |
+| `offset_y` | 548 | number, optional | property 548 |
+| `offvar_x` | 549 | number, optional | property 549 |
+| `offvar_y` | 550 | number, optional | property 550 |
+| `match_rot` | 551 | true/false, optional | property 551 |
+| `rotation` | 552 | number, optional | property 552 |
+| `rotation_rand` | 553 | number, optional | property 553 |
+| `scale` | 554 | number, optional | property 554 |
+| `scale_rand` | 555 | number, optional | property 555 |
+
+## mg_speed
+
+Middleground Speed Trigger. Object id `3612`.
+
+```
+mg_speed(x, y, [x_mod], [y_mod])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `x_mod` | 143 | number, optional | property 143 |
+| `y_mod` | 144 | number, optional | property 144 |
+
+## ui
+
+UI Trigger. Object id `3613`.
+
+```
+ui(x, y, [group_id], [ui_target], [ref_x], [ref_y], [relative_x], [relative_y])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `group_id` | 51 | number, optional | property 51 |
+| `ui_target` | 71 | number, optional | property 71 |
+| `ref_x` | 385 | number, optional | ui ref |
+| `ref_y` | 386 | number, optional | ui ref |
+| `relative_x` | 387 | true/false, optional | property 387 |
+| `relative_y` | 388 | true/false, optional | property 388 |
+
+## state_block
+
+Collision State Block. Object id `3640`.
+
+```
+state_block(x, y, [state_on], [state_off])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `state_on` | 51 | number, optional | property 51 |
+| `state_off` | 71 | number, optional | property 71 |
+
+## item_persist
+
+Persistent Item Setup Trigger. Object id `3641`.
+
+```
+item_persist(x, y, [item_id], [set_persistent], [target_all], [reset], [timer])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `item_id` | 80 | number, optional | property 80 |
+| `set_persistent` | 491 | true/false, optional | property 491 |
+| `target_all` | 492 | true/false, optional | property 492 |
+| `reset` | 493 | true/false, optional | property 493 |
+| `timer` | 494 | true/false, optional | property 494 |
+
+## bpm
+
+BPM Trigger. Object id `3642`.
+
+```
+bpm(x, y, [duration], [bpm], [speed], [disable], [bpb])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `duration` | 10 | number, optional | seconds |
+| `bpm` | 498 | number, optional | bpm |
+| `speed` | 499 | number, optional | speed |
+| `disable` | 500 | true/false, optional | property 500 |
+| `bpb` | 501 | number, optional | bpb |
+
+## toggle_block
+
+Player Touch Toggle Block. Object id `3643`.
+
+```
+toggle_block(x, y, [group_id], [activate_group], [claim_touch], [spawn_only])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `group_id` | 51 | number, optional | property 51 |
+| `activate_group` | 56 | true/false, optional | property 56 |
+| `claim_touch` | 445 | true/false, optional | property 445 |
+| `spawn_only` | 504 | true/false, optional | property 504 |
+
+## force_circle
+
+Force Circle. Object id `3645`.
+
+```
+force_circle(x, y)
+```
+
+
+## object_control
+
+Object Control. Object id `3655`.
+
+```
+object_control(x, y, [target_id])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `target_id` | 51 | number, optional | property 51 |
+
+## edit_adv_follow
+
+Edit Advanced Follow Trigger. Object id `3660`.
+
+```
+edit_adv_follow(x, y, [target_id], [follow_id], [player_1], [player_2], [corner], [m_292], [m_293], [m_298], [m_299], [speed], [speed_rand], [m_305], [x_only], [y_only], [m_308], [m_309], [m_310], [m_311], [m_312], [m_313], [m_314], [m_315], [m_316], [m_317], [m_318], [m_319], [m_320], [m_321], [m_322], [m_323], [m_324], [m_325], [m_326], [m_327], [m_328], [m_329], [m_330], [m_331], [m_332], [m_333], [m_334], [m_335], [m_336], [m_337], [m_338], [m_339], [m_340], [m_357], [m_358], [m_359], [m_360], [m_361], [m_362], [m_363], [m_364], [m_365], [m_366], [m_367], [use_control_id], [m_558], [m_559], [speed_ref], [m_561], [m_562], [dir], [dir_rand], [dir_ref], [mod_x], [mod_x_rand], [mod_y], [mod_y_rand], [redirect_dir], [m_571], [m_572])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `target_id` | 51 | number, optional | property 51 |
+| `follow_id` | 71 | number, optional | property 71 |
+| `player_1` | 138 | true/false, optional | property 138 |
+| `player_2` | 200 | true/false, optional | property 200 |
+| `corner` | 201 | true/false, optional | property 201 |
+| `m_292` | 292 | number, optional | property 292 |
+| `m_293` | 293 | number, optional | property 293 |
+| `m_298` | 298 | number, optional | property 298 |
+| `m_299` | 299 | number, optional | property 299 |
+| `speed` | 300 | number, optional | units / tick |
+| `speed_rand` | 301 | number, optional | units / tick |
+| `m_305` | 305 | true/false, optional | property 305 |
+| `x_only` | 306 | true/false, optional | property 306 |
+| `y_only` | 307 | true/false, optional | property 307 |
+| `m_308` | 308 | number, optional | property 308 |
+| `m_309` | 309 | number, optional | property 309 |
+| `m_310` | 310 | number, optional | property 310 |
+| `m_311` | 311 | number, optional | property 311 |
+| `m_312` | 312 | number, optional | property 312 |
+| `m_313` | 313 | number, optional | property 313 |
+| `m_314` | 314 | number, optional | property 314 |
+| `m_315` | 315 | number, optional | property 315 |
+| `m_316` | 316 | number, optional | property 316 |
+| `m_317` | 317 | number, optional | property 317 |
+| `m_318` | 318 | number, optional | property 318 |
+| `m_319` | 319 | number, optional | property 319 |
+| `m_320` | 320 | number, optional | property 320 |
+| `m_321` | 321 | number, optional | property 321 |
+| `m_322` | 322 | number, optional | property 322 |
+| `m_323` | 323 | number, optional | property 323 |
+| `m_324` | 324 | number, optional | property 324 |
+| `m_325` | 325 | number, optional | property 325 |
+| `m_326` | 326 | number, optional | property 326 |
+| `m_327` | 327 | number, optional | property 327 |
+| `m_328` | 328 | number, optional | property 328 |
+| `m_329` | 329 | number, optional | property 329 |
+| `m_330` | 330 | number, optional | property 330 |
+| `m_331` | 331 | number, optional | property 331 |
+| `m_332` | 332 | number, optional | property 332 |
+| `m_333` | 333 | number, optional | property 333 |
+| `m_334` | 334 | number, optional | property 334 |
+| `m_335` | 335 | number, optional | property 335 |
+| `m_336` | 336 | true/false, optional | property 336 |
+| `m_337` | 337 | true/false, optional | property 337 |
+| `m_338` | 338 | true/false, optional | property 338 |
+| `m_339` | 339 | true/false, optional | property 339 |
+| `m_340` | 340 | number, optional | property 340 |
+| `m_357` | 357 | number, optional | property 357 |
+| `m_358` | 358 | number, optional | property 358 |
+| `m_359` | 359 | number, optional | property 359 |
+| `m_360` | 360 | number, optional | property 360 |
+| `m_361` | 361 | number, optional | property 361 |
+| `m_362` | 362 | number, optional | property 362 |
+| `m_363` | 363 | number, optional | property 363 |
+| `m_364` | 364 | number, optional | property 364 |
+| `m_365` | 365 | number, optional | property 365 |
+| `m_366` | 366 | number, optional | property 366 |
+| `m_367` | 367 | number, optional | property 367 |
+| `use_control_id` | 535 | true/false, optional | property 535 |
+| `m_558` | 558 | number, optional | property 558 |
+| `m_559` | 559 | number, optional | property 559 |
+| `speed_ref` | 560 | number, optional | property 560 |
+| `m_561` | 561 | number, optional | property 561 |
+| `m_562` | 562 | number, optional | property 562 |
+| `dir` | 563 | number, optional | property 563 |
+| `dir_rand` | 564 | number, optional | property 564 |
+| `dir_ref` | 565 | number, optional | property 565 |
+| `mod_x` | 566 | number, optional | property 566 |
+| `mod_x_rand` | 567 | number, optional | property 567 |
+| `mod_y` | 568 | number, optional | property 568 |
+| `mod_y_rand` | 569 | number, optional | property 569 |
+| `redirect_dir` | 570 | true/false, optional | property 570 |
+| `m_571` | 571 | true/false, optional | property 571 |
+| `m_572` | 572 | number, optional | property 572 |
+
+## retarget_adv_follow
+
+Re-Target Advanced Follow Trigger. Object id `3661`.
+
+```
+retarget_adv_follow(x, y, [target_id], [center_id])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `target_id` | 51 | number, optional | property 51 |
+| `center_id` | 71 | number, optional | property 71 |
+
+## link_visible
+
+Link Visible Trigger. Object id `3662`.
+
+```
+link_visible(x, y, [group_id])
+```
+
+| argument | key | | description |
+|---|---|---|---|
+| `group_id` | 51 | number, optional | property 51 |
 
 ## Constants
 

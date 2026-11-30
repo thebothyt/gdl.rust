@@ -59,7 +59,7 @@ the level without inventing any values.
 | call | does |
 |---|---|
 | `obj(id, x, y)` | create any object by id; returns its **handle** |
-| `block(name, x, y)` | create a named block or object, e.g. `block("spike", 45, 15)` ([list](BLOCKS.md)) |
+| `block(name, x, y)` | create a named block or object, e.g. `block("spike", 45, 15)`; any of the ~3,900 names in [OBJECTS.md](OBJECTS.md) works |
 | `rect(id, x, y, w, h)` | fill a `w` by `h` grid, 30 units apart; returns the count |
 | `set(handle, key, value)` | set any raw property key |
 | `add_group(handle, g)` | put an object in group `g` |
@@ -91,7 +91,7 @@ generated groups never collide with ones already in the level.
 | `BLEND_` `LAYER_` | gradient options | `LAYER_B1` |
 | `CH_` | special colour channels | `CH_BG` |
 
-All constants are listed in [TRIGGERS.md](TRIGGERS.md#constants) and [BLOCKS.md](BLOCKS.md).
+All constants are listed in [TRIGGERS.md](TRIGGERS.md#constants) and [BLOCKS.md](BLOCKS.md). Every object name is also a constant, `B_<NAME>` in capitals (`B_GRID_INNER`), and object-wide properties are `P_<NAME>`.
 
 ## Any trigger, any property
 

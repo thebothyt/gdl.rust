@@ -9,6 +9,34 @@ pub struct Obj {
     pub line: usize,
 }
 
+/// Start-position objects carry level settings under text keys (`kA2`, `kA9`, ...). They are kept
+/// in the same numeric map as every other property, as `KA_BASE + n`.
+pub const KA_BASE: u32 = 1_000_000;
+
+/// The key as the game writes it: `51`, or `kA9` for the text keys.
+pub fn key_string(k: u32) -> String {
+    if k >= KA_BASE {
+        format!("kA{}", k - KA_BASE)
+    } else {
+        k.to_string()
+    }
+}
+
+/// Parse a record key: a whole number, or `kA<n>`.
+pub fn parse_key(s: &str) -> Option<u32> {
+    let s = s.trim();
+    if let Some(n) = s.strip_prefix("kA") {
+        let n: u32 = n.parse().ok()?;
+        return if n < KA_BASE { Some(KA_BASE + n) } else { None };
+    }
+    let n: u32 = s.parse().ok()?;
+    if n < KA_BASE {
+        Some(n)
+    } else {
+        None
+    }
+}
+
 impl fmt::Display for Obj {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let mut first = true;
@@ -17,7 +45,7 @@ impl fmt::Display for Obj {
                 f.write_str(",")?;
             }
             first = false;
-            write!(f, "{k},{v}")?;
+            write!(f, "{},{v}", key_string(*k))?;
         }
         Ok(())
     }

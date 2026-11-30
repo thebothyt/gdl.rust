@@ -5,8 +5,8 @@ use std::fmt;
 use std::rc::Rc;
 
 // Limits keep a hosted Worker safe from runaway scripts.
-const MAX_STEPS: u64 = 3_000_000;
-const MAX_OBJECTS: usize = 150_000;
+pub const MAX_STEPS: u64 = 3_000_000;
+pub const MAX_OBJECTS: usize = 150_000;
 const MAX_DEPTH: usize = 100;
 
 pub const BUILTINS: &[&str] = &[
@@ -101,6 +101,8 @@ struct Interp {
     next_group: u32,
     next_color: u32,
     steps: u64,
+    max_steps: u64,
+    max_objects: usize,
 }
 
 pub fn execute(prog: &[Stmt]) -> R<RunOutput> {
@@ -110,7 +112,20 @@ pub fn execute(prog: &[Stmt]) -> R<RunOutput> {
 /// Like [`execute`], but `group()` and `color()` start counting at the given ids. Used when a
 /// project already contains objects, so new groups don't collide with existing ones.
 pub fn execute_with(prog: &[Stmt], first_group: u32, first_color: u32) -> R<RunOutput> {
+    execute_with_limits(prog, first_group, first_color, MAX_OBJECTS, MAX_STEPS)
+}
+
+/// Like [`execute_with`], with explicit step and object limits.
+pub fn execute_with_limits(
+    prog: &[Stmt],
+    first_group: u32,
+    first_color: u32,
+    max_objects: usize,
+    max_steps: u64,
+) -> R<RunOutput> {
     let mut it = Interp::new();
+    it.max_objects = max_objects;
+    it.max_steps = max_steps;
     it.next_group = first_group.max(1);
     it.next_color = first_color.max(1);
     // hoist top-level functions so they can be called before their definition
@@ -120,6 +135,29 @@ pub fn execute_with(prog: &[Stmt], first_group: u32, first_color: u32) -> R<RunO
         }
     }
     it.exec_stmts(prog)?;
+    Ok(RunOutput {
+        objects: it.objects,
+        logs: it.logs,
+    })
+}
+
+/// Like [`execute_with_limits`], but runs each top-level statement as soon as it is parsed and then
+/// drops it. Only valid for a script without `fn` definitions (they are hoisted, which needs the
+/// whole program first); the caller checks that. Behaves the same, with far less memory on the
+/// very large scripts a decompiled level makes.
+pub fn execute_stream(
+    toks: Vec<crate::lexer::Token>,
+    first_group: u32,
+    first_color: u32,
+    max_objects: usize,
+    max_steps: u64,
+) -> R<RunOutput> {
+    let mut it = Interp::new();
+    it.max_objects = max_objects;
+    it.max_steps = max_steps;
+    it.next_group = first_group.max(1);
+    it.next_color = first_color.max(1);
+    crate::parser::parse_each(toks, |s| it.exec_stmts(std::slice::from_ref(&s)).map(|_| ()))?;
     Ok(RunOutput {
         objects: it.objects,
         logs: it.logs,
@@ -165,22 +203,39 @@ fn bind_named(fname: &str, params: &[&str], vals: Vec<Value>, named: Vec<(String
         .collect()
 }
 
+/// A built-in constant: `PI`, `P_<property>`, `ID_<object>`, the easing / enum names, and `B_<name>`
+/// for every named object. Built once and shared by every run.
+fn constant(name: &str) -> Option<f64> {
+    use std::sync::OnceLock;
+    static TABLE: OnceLock<HashMap<String, f64>> = OnceLock::new();
+    let t = TABLE.get_or_init(|| {
+        let mut t: HashMap<String, f64> = HashMap::new();
+        t.insert("PI".to_string(), std::f64::consts::PI);
+        for (n, k) in PROPS {
+            t.insert(format!("P_{n}"), *k as f64);
+        }
+        for (n, k) in crate::objects_data::PROP_NAMES {
+            t.entry(format!("P_{n}")).or_insert(*k as f64);
+        }
+        for (n, id) in IDS {
+            t.insert(format!("ID_{n}"), *id as f64);
+        }
+        for (n, v) in crate::triggers::CONSTS {
+            t.insert(n.to_string(), *v);
+        }
+        for (id, n) in crate::blocks::all_named() {
+            t.insert(format!("B_{}", n.to_uppercase()), id as f64);
+        }
+        t
+    });
+    t.get(name).copied()
+}
+
 impl Interp {
     fn new() -> Self {
-        let mut globals = Scope::new();
-        globals.insert("PI".to_string(), Value::Num(std::f64::consts::PI));
-        for (name, key) in PROPS {
-            globals.insert(format!("P_{name}"), Value::Num(*key as f64));
-        }
-        for (name, id) in IDS {
-            globals.insert(format!("ID_{name}"), Value::Num(*id as f64));
-        }
-        for (name, v) in crate::triggers::CONSTS {
-            globals.insert(name.to_string(), Value::Num(*v));
-        }
-        for b in crate::blocks::BLOCKS {
-            globals.insert(format!("B_{}", b.name.to_uppercase()), Value::Num(b.id as f64));
-        }
+        // The built-in constants (PI, P_*, ID_*, the easing and enum names, B_*) live in one shared
+        // table, see `constant`; only the script's own variables are per run.
+        let globals = Scope::new();
         Interp {
             funcs: HashMap::new(),
             frames: vec![vec![globals]],
@@ -189,6 +244,8 @@ impl Interp {
             next_group: 1,
             next_color: 1,
             steps: 0,
+            max_steps: MAX_STEPS,
+            max_objects: MAX_OBJECTS,
         }
     }
 
@@ -202,7 +259,7 @@ impl Interp {
 
     fn tick(&mut self, line: usize) -> R<()> {
         self.steps += 1;
-        if self.steps > MAX_STEPS {
+        if self.steps > self.max_steps {
             return Err(err(line, "script ran too long (step limit reached)"));
         }
         Ok(())
@@ -240,7 +297,7 @@ impl Interp {
                 }
             }
         }
-        None
+        constant(name).map(Value::Num)
     }
 
     fn assign(&mut self, name: &str, v: Value, line: usize) -> R<()> {
@@ -574,8 +631,8 @@ impl Interp {
     // ---- builtins ----
 
     fn push_obj(&mut self, props: &[(u32, String)], line: usize) -> R<f64> {
-        if self.objects.len() >= MAX_OBJECTS {
-            return Err(err(line, format!("too many objects (limit {MAX_OBJECTS})")));
+        if self.objects.len() >= self.max_objects {
+            return Err(err(line, format!("too many objects (limit {})", self.max_objects)));
         }
         let mut o = Obj::default();
         o.line = line;
@@ -640,17 +697,26 @@ impl Interp {
             "set" => {
                 want(3)?;
                 let h = self.handle(n(0)?, name, line)?;
-                let key = n(1)?;
-                if key < 0.0 || key.fract() != 0.0 {
-                    return Err(err(line, "set(): key must be a whole number"));
-                }
+                // a whole number, or a text key such as "kA9" (start-position settings)
+                let key: u32 = match &a[1] {
+                    Value::Str(s) => crate::level::parse_key(s).ok_or_else(|| {
+                        err(line, "set(): a text key must look like \"kA9\"")
+                    })?,
+                    _ => {
+                        let key = n(1)?;
+                        if key < 0.0 || key.fract() != 0.0 || key >= crate::level::KA_BASE as f64 {
+                            return Err(err(line, "set(): key must be a whole number"));
+                        }
+                        key as u32
+                    }
+                };
                 let v = match &a[2] {
                     Value::Num(x) => fmt_num(*x),
                     Value::Str(s) => s.clone(),
                     Value::Bool(b) => (if *b { "1" } else { "0" }).to_string(),
                     Value::Nil => return Err(err(line, "set(): value can't be nil")),
                 };
-                self.objects[h].props.insert(key as u32, v);
+                self.objects[h].props.insert(key, v);
                 Ok(Value::Nil)
             }
             "add_group" => {
@@ -693,10 +759,10 @@ impl Interp {
                     Value::Str(s) => s.clone(),
                     _ => return Err(err(line, "block(): the first argument must be a name in quotes, e.g. block(\"spike\", 0, 0)")),
                 };
-                let blk = crate::blocks::find(&bname).ok_or_else(|| {
-                    err(line, format!("block(): unknown block '{bname}' (run `gdl blocks` for the list)"))
+                let id = crate::blocks::id_by_name(&bname).ok_or_else(|| {
+                    err(line, format!("block(): unknown block '{bname}' (run `gdl blocks --all` for the list)"))
                 })?;
-                let props = [(1, blk.id.to_string()), (2, fmt_num(n(1)?)), (3, fmt_num(n(2)?))];
+                let props = [(1, id.to_string()), (2, fmt_num(n(1)?)), (3, fmt_num(n(2)?))];
                 Ok(Value::Num(self.push_obj(&props, line)?))
             }
             // rect(id, x, y, w, h): fill a w-by-h grid (30 units apart); returns how many were placed
@@ -706,8 +772,8 @@ impl Interp {
                 if id < 1.0 || id.fract() != 0.0 || w < 0.0 || h < 0.0 || w.fract() != 0.0 || h.fract() != 0.0 {
                     return Err(err(line, "rect(): id, w and h must be whole numbers (w and h >= 0)"));
                 }
-                if w * h > MAX_OBJECTS as f64 {
-                    return Err(err(line, format!("too many objects (limit {MAX_OBJECTS})")));
+                if w * h > self.max_objects as f64 {
+                    return Err(err(line, format!("too many objects (limit {})", self.max_objects)));
                 }
                 for j in 0..h as u32 {
                     for i in 0..w as u32 {
@@ -1042,7 +1108,7 @@ mod tests {
     #[test]
     fn every_trigger_in_the_table_can_be_called() {
         // Calls each trigger with just its required arguments and checks the object id.
-        for d in crate::triggers::TRIGGERS {
+        for d in crate::triggers::all() {
             let mut args = vec!["0".to_string(), "0".to_string()];
             for a in d.args.iter().filter(|a| !a.optional) {
                 args.push(if a.kind == crate::triggers::K::Str { "\"1.2\"".into() } else { "1".into() });

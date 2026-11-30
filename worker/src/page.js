@@ -72,7 +72,9 @@ export const PAGE = String.raw`<!doctype html>
   var scriptEl = $("script"), fileEl = $("file"), out = $("out"), info = $("info"), status = $("status");
   var cv = $("cv"), ctx = cv.getContext("2d");
 
-  // ---- trigger names (object id -> short label) ----
+  // ---- names: OBJ.triggers = a short label for every trigger, OBJ.names = the script name of every
+  // object the tool knows (both come from the Rust core, so they never drift from the command line tool) ----
+  var OBJ = __OBJECTS__;
   var NAMES = { 901: "MOVE", 1346: "ROTATE", 1585: "ANIM", 1006: "PULSE", 1611: "COUNT", 1007: "ALPHA",
     1049: "TOGGLE", 1347: "FOLLOW", 1268: "SPAWN", 1616: "STOP", 1595: "TOUCH", 1811: "ICOUNT", 1812: "DEATH",
     1814: "FOLLOWY", 1815: "COLL", 1817: "PICKUP", 1818: "BGON", 1819: "BGOFF", 1520: "SHAKE", 899: "COLOR",
@@ -80,6 +82,7 @@ export const PAGE = String.raw`<!doctype html>
     1916: "OFFSET", 2015: "CAMROT", 2062: "EDGE", 2925: "CAMMODE", 1934: "SONG", 3602: "SFX", 3614: "TIMER",
     3615: "TIMEEVT", 3617: "TIMECTL", 1912: "RANDOM", 2068: "ADVRAND", 3618: "RESET", 3609: "ICOLL", 2066: "GRAVITY",
     1935: "TIMEWARP", 3606: "BGSPEED", 3600: "END", 2067: "SCALE", 1917: "REVERSE" };
+  for (var tid in OBJ.triggers) if (NAMES[tid] === undefined) NAMES[tid] = OBJ.triggers[tid];
 
   // ---- shapes for common non-trigger objects (everything else is a square) ----
   var SPIKES = { 8: 1, 39: 1, 103: 1, 144: 1, 145: 1 }, SLABS = { 40: 1, 68: 1, 147: 1 },
@@ -202,7 +205,8 @@ export const PAGE = String.raw`<!doctype html>
   }
 
   function describe(o) {
-    var s = (o.src === "mine" ? "script" : "level") + " object, id " + o.id + (NAMES[o.id] ? " (" + NAMES[o.id] + " trigger)" : "") +
+    var nm = OBJ.names[o.id];
+    var s = (o.src === "mine" ? "script" : "level") + " object, id " + o.id + (nm ? " (" + nm + ")" : NAMES[o.id] ? " (" + NAMES[o.id] + " trigger)" : "") +
       " at (" + o.x + ", " + o.y + ")";
     if (o.src === "mine" && o.line) s += "\nmade by script line " + o.line;
     if (o.target) s += "\ntargets group " + o.target + (countGroup(o.target) ? " (" + countGroup(o.target) + " objects)" : " (no objects in it)");

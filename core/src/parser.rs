@@ -6,6 +6,21 @@ type R<X> = Result<X, String>;
 
 const MAX_NEST: usize = 100;
 
+/// Parse the top-level statements one at a time, handing each to `f` as soon as it is read, so a
+/// huge script never has to be held as one syntax tree.
+pub fn parse_each(toks: Vec<Token>, mut f: impl FnMut(Stmt) -> R<()>) -> R<()> {
+    let mut p = Parser {
+        toks,
+        pos: 0,
+        depth: 0,
+    };
+    while p.peek().t != T::Eof {
+        let s = p.stmt()?;
+        f(s)?;
+    }
+    Ok(())
+}
+
 pub fn parse(toks: Vec<Token>) -> R<Vec<Stmt>> {
     let mut p = Parser {
         toks,

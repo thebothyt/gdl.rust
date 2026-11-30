@@ -33,6 +33,21 @@ const MARKER: &str = "%%% ";
 const PLACEHOLDER: &str = "{{LEVEL}}";
 const TOOL: &str = concat!("gdl ", env!("CARGO_PKG_VERSION"));
 
+/// How much a script may build before it is stopped.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Limits {
+    pub max_objects: usize,
+    pub max_steps: u64,
+}
+
+impl Limits {
+    /// What protects the web editor and hand-written scripts.
+    pub const SCRIPT: Limits = Limits { max_objects: crate::interp::MAX_OBJECTS, max_steps: crate::interp::MAX_STEPS };
+    /// For command-line work on whole levels: a decompiled level can hold hundreds of thousands
+    /// of objects.
+    pub const LEVEL: Limits = Limits { max_objects: 5_000_000, max_steps: 500_000_000 };
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Project {
     pub name: String,
@@ -263,10 +278,15 @@ impl Project {
     /// Run the script and write the level back out. Needs a template (a project made from a
     /// level); otherwise use [`Project::compile_into`].
     pub fn compile(&self) -> Result<Compiled, String> {
+        self.compile_with(Limits::SCRIPT)
+    }
+
+    /// Like [`Project::compile`], with explicit limits on how much the script may build.
+    pub fn compile_with(&self, limits: Limits) -> Result<Compiled, String> {
         let template = self.template.as_ref().ok_or(
             "this project has no level template (it didn't start from a .gdlvl); compile it into an existing level with `--into <level.gdlvl>`",
         )?;
-        let out = self.run_script()?;
+        let out = self.run_script(limits)?;
         let mut raw = self.header.clone();
         raw.push(';');
         for o in &self.objects {
@@ -290,7 +310,12 @@ impl Project {
 
     /// Run the script and append its objects to an existing `.gdlvl` file.
     pub fn compile_into(&self, level: &[u8]) -> Result<Compiled, String> {
-        let out = self.run_script()?;
+        self.compile_into_with(level, Limits::SCRIPT)
+    }
+
+    /// Like [`Project::compile_into`], with explicit limits.
+    pub fn compile_into_with(&self, level: &[u8], limits: Limits) -> Result<Compiled, String> {
+        let out = self.run_script(limits)?;
         Ok(Compiled {
             bytes: codec::patch_level_file(level, &out.objects_string())?,
             script_objects: out.objects.len(),
@@ -298,9 +323,9 @@ impl Project {
         })
     }
 
-    fn run_script(&self) -> Result<crate::RunOutput, String> {
+    fn run_script(&self, limits: Limits) -> Result<crate::RunOutput, String> {
         let (g, c) = self.next_free_ids();
-        crate::run_with(&self.script, g, c)
+        crate::run_with_limits(&self.script, g, c, limits.max_objects, limits.max_steps)
     }
 
     /// What the web editor does on Save/Compile: take the project text the page is holding
@@ -345,14 +370,14 @@ impl Project {
                         }
                     }
                     "51" | "71" => {
-                        if let Ok(n) = kv[1].parse::<u32>() {
+                        if let Some(n) = whole_number(kv[1]) {
                             if n < 10_000 {
                                 max_g = max_g.max(n);
                             }
                         }
                     }
                     "21" | "22" | "23" => {
-                        if let Ok(n) = kv[1].parse::<u32>() {
+                        if let Some(n) = whole_number(kv[1]) {
                             if n < 1000 {
                                 max_c = max_c.max(n);
                             }
@@ -392,6 +417,16 @@ fn xml_string_value(xml: &str, key: &str) -> Option<String> {
         None
     } else {
         Some(v.to_string())
+    }
+}
+
+/// A property value that is a whole number, including ones written like `1011.0`.
+fn whole_number(s: &str) -> Option<u32> {
+    let n: f64 = s.trim().parse().ok()?;
+    if n >= 0.0 && n.fract() == 0.0 && n < u32::MAX as f64 {
+        Some(n as u32)
+    } else {
+        None
     }
 }
 

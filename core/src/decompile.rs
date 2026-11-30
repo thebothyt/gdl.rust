@@ -18,11 +18,22 @@
 //! whether it matched. Callers should fall back to keeping the raw objects if it did not.
 //!
 //! Runs of plain objects that sit on a 30-unit grid become one `rect(...)` call.
+//!
+//! **What counts as "exactly".** Real levels are not tidy, so objects are compared as property maps
+//! with these rules, which the game applies itself when it reads a level:
+//!
+//! * a number is a number: `180.0` and `180` are the same value (only for properties known to hold
+//!   plain numbers; text such as group lists is compared character for character);
+//! * a property written twice in one record keeps its last value (counted in [`Report::repeated`]);
+//! * the text keys `kA2`, `kA9`, ... on start positions are ordinary properties.
+//!
+//! Key order inside a record is not preserved (records are written with ascending keys).
 
 use crate::blocks;
 use crate::interp::{IDS, PROPS};
-use crate::level::fmt_num;
-use crate::triggers::{Arg, Def, COMMON, CONSTS, K, TRIGGERS};
+use crate::level::{fmt_num, key_string, parse_key, KA_BASE};
+use crate::objects_data::{NUMERIC_KEYS, PROP_NAMES};
+use crate::triggers::{Arg, Def, COMMON, CONSTS, K};
 use std::collections::{BTreeMap, BTreeSet};
 
 type Props = BTreeMap<u32, String>;
@@ -42,6 +53,8 @@ pub struct Report {
     pub skipped: usize,
     /// Number of `rect(...)` statements.
     pub rects: usize,
+    /// Records that wrote the same property more than once (the last value is kept, as the game does).
+    pub repeated: usize,
     /// True when running the script reproduces every original object exactly.
     pub verified: bool,
 }
@@ -60,6 +73,12 @@ impl Report {
             s.push_str(&format!(", {} fully raw", self.raw));
         }
         s.push_str("; checked by rebuilding the level from the code.");
+        if self.repeated > 0 {
+            s.push_str(&format!(
+                " {} record(s) repeated a property; the last value was kept, as the game does.",
+                self.repeated
+            ));
+        }
         s
     }
 }
@@ -73,9 +92,19 @@ pub struct Decompiled {
 /// Decompile level object records (one `key,value,key,value` string each, no trailing `;`).
 /// `name` is only used in the header comment.
 pub fn decompile(records: &[String], name: &str) -> Decompiled {
-    let parsed: Vec<Option<Props>> = records.iter().map(|r| parse_record(r)).collect();
     let mut rep = Report { objects: records.len(), ..Report::default() };
+    let parsed: Vec<Option<Props>> = records
+        .iter()
+        .map(|r| {
+            parse_record(r).map(|(p, repeated)| {
+                rep.repeated += repeated as usize;
+                p
+            })
+        })
+        .collect();
     let mut body: Vec<String> = Vec::new();
+    // which lines of `body` rebuild which objects, so the check can run in bounded pieces
+    let mut groups: Vec<Group> = Vec::new();
     let mut prev_trigger: Option<bool> = None;
     let mut i = 0;
     while i < parsed.len() {
@@ -87,6 +116,7 @@ pub fn decompile(records: &[String], name: &str) -> Decompiled {
         };
         if let Some((n, line)) = rect_at(&parsed, i) {
             separate(&mut body, &mut prev_trigger, false);
+            groups.push(Group { line_from: body.len(), line_to: body.len() + 1, obj_from: i, obj_n: n });
             body.push(line);
             rep.rects += 1;
             rep.readable += n;
@@ -94,9 +124,13 @@ pub fn decompile(records: &[String], name: &str) -> Decompiled {
             continue;
         }
         separate(&mut body, &mut prev_trigger, p.get(&36).map(|v| v == "1").unwrap_or(false));
-        body.extend(code_for(p, &records[i], i, &mut rep));
+        let lines = code_for(p, &records[i], i, &mut rep);
+        let from = body.len();
+        body.extend(lines);
+        groups.push(Group { line_from: from, line_to: body.len(), obj_from: i, obj_n: 1 });
         i += 1;
     }
+    rep.verified = rep.skipped == 0 && verify_all(&body, &groups, &parsed);
 
     let mut script = format!(
         "// Decompiled from {} ({} objects).\n// Edit freely, then `gdl compile` writes the level back out.\n",
@@ -108,7 +142,6 @@ pub fn decompile(records: &[String], name: &str) -> Decompiled {
         script.push_str(&body.join("\n"));
         script.push('\n');
     }
-    rep.verified = verify_all(&script, &parsed);
     Decompiled { script, report: rep }
 }
 
@@ -122,33 +155,78 @@ fn separate(body: &mut Vec<String>, prev: &mut Option<bool>, is_trigger: bool) {
 
 // ------------------------------------------------------------------ parsing / formatting
 
-fn parse_record(rec: &str) -> Option<Props> {
+/// Parse one record into a property map and say whether any property was repeated (the last value
+/// wins, as it does when the game reads the level).
+fn parse_record(rec: &str) -> Option<(Props, bool)> {
     let parts: Vec<&str> = rec.trim().split(',').collect();
     if parts.len() < 2 || parts.len() % 2 != 0 {
         return None;
     }
     let mut p = Props::new();
+    let mut repeated = false;
     for kv in parts.chunks(2) {
-        let k: u32 = kv[0].trim().parse().ok()?;
-        // a repeated key cannot be represented as a property map
-        if p.insert(k, kv[1].to_string()).is_some() {
-            return None;
-        }
+        let k = parse_key(kv[0])?;
+        repeated |= p.insert(k, kv[1].to_string()).is_some();
     }
-    Some(p)
+    Some((p, repeated))
 }
 
-/// True if the interpreter would print this exact text back for the number.
-fn num_exact(v: &str) -> bool {
-    v.parse::<f64>().map(|n| fmt_num(n) == v).unwrap_or(false)
+/// Properties known to hold plain numbers.
+fn numeric_key(k: u32) -> bool {
+    NUMERIC_KEYS.binary_search(&k).is_ok()
+}
+
+/// The canonical text of a number value (`180.0` -> `180`), if gdl can write it back unchanged.
+fn canon(v: &str) -> Option<String> {
+    let n: f64 = v.trim().parse().ok()?;
+    if !n.is_finite() {
+        return None;
+    }
+    let s = fmt_num(n);
+    if s.parse::<f64>().ok() == Some(n) {
+        Some(s)
+    } else {
+        None
+    }
+}
+
+/// `canon`, but only where the exact text of a value is allowed to change: properties known to
+/// hold numbers, or a value that is already written the way gdl writes it.
+fn canon_for(k: u32, v: &str) -> Option<String> {
+    let c = canon(v)?;
+    if numeric_key(k) || c == v {
+        Some(c)
+    } else {
+        None
+    }
+}
+
+/// Do two values of property `k` mean the same thing?
+fn same_value(k: u32, a: &str, b: &str) -> bool {
+    if a == b {
+        return true;
+    }
+    if !numeric_key(k) {
+        return false;
+    }
+    match (a.trim().parse::<f64>(), b.trim().parse::<f64>()) {
+        (Ok(x), Ok(y)) => x == y,
+        _ => false,
+    }
+}
+
+fn props_equiv(a: &Props, b: &Props) -> bool {
+    a.len() == b.len() && a.iter().all(|(k, v)| b.get(k).map_or(false, |w| same_value(*k, v, w)))
 }
 
 /// Number literal for a property value (best effort; callers verify the result).
 fn num_lit(v: &str) -> String {
-    match v.trim().parse::<f64>() {
-        Ok(n) if n.is_finite() => fmt_num(n),
-        _ => "0".to_string(),
-    }
+    canon(v).unwrap_or_else(|| "0".to_string())
+}
+
+/// The object id of a record, if it is a whole number.
+fn obj_id(p: &Props) -> Option<u32> {
+    canon(p.get(&1)?)?.parse().ok()
 }
 
 fn str_lit(s: &str) -> String {
@@ -167,26 +245,34 @@ fn str_lit(s: &str) -> String {
 }
 
 fn key_name(k: u32) -> String {
+    if k >= KA_BASE {
+        return str_lit(&key_string(k));
+    }
     PROPS
         .iter()
         .find(|(_, n)| *n == k)
         .map(|(name, _)| format!("P_{name}"))
+        .or_else(|| PROP_NAMES.iter().find(|(_, n)| *n == k).map(|(name, _)| format!("P_{name}")))
         .unwrap_or_else(|| k.to_string())
 }
 
+/// How to write an object id: `ID_TELEPORT`, `B_SOME_NAME`, or the number.
 fn id_expr(id: u32) -> String {
-    IDS.iter()
-        .find(|(_, v)| *v == id)
-        .map(|(n, _)| format!("ID_{n}"))
-        .unwrap_or_else(|| id.to_string())
+    if let Some((n, _)) = IDS.iter().find(|(_, v)| *v == id) {
+        return format!("ID_{n}");
+    }
+    match blocks::name_of(id) {
+        Some(n) => format!("B_{}", n.to_uppercase()),
+        None => id.to_string(),
+    }
 }
 
 /// The name of a script constant for an argument value, e.g. easing 1 -> `EASE_IN_OUT`.
 fn const_name(def: &str, arg: &str, v: &str) -> Option<&'static str> {
-    if !num_exact(v) {
+    let n: f64 = canon(v)?.parse().ok()?;
+    if n.fract() != 0.0 {
         return None;
     }
-    let n: f64 = v.parse().ok()?;
     let prefixes: &[&str] = match (def, arg) {
         (_, "easing") => &["EASE_", "ELASTIC_", "BOUNCE_", "EXP_", "SINE_", "BACK_"],
         ("pickup", "mode") => &["PICKUP_"],
@@ -236,16 +322,48 @@ fn run_single(src: &str) -> Option<Props> {
     }
 }
 
-fn verify_all(script: &str, parsed: &[Option<Props>]) -> bool {
-    let Some(want) = parsed.iter().map(|p| p.as_ref()).collect::<Option<Vec<&Props>>>() else {
-        return false;
-    };
-    match crate::run(script) {
-        Ok(out) => {
-            out.objects.len() == want.len() && out.objects.iter().zip(want).all(|(o, p)| &o.props == p)
+/// A run of script lines and the objects they must rebuild.
+struct Group {
+    line_from: usize,
+    line_to: usize,
+    obj_from: usize,
+    obj_n: usize,
+}
+
+/// Run the finished script and compare what it builds with the original objects. Every statement
+/// group is independent of the others, so the script is run in pieces of about a megabyte: the
+/// same check as running it in one go, without holding a whole level's syntax tree in memory.
+fn verify_all(body: &[String], groups: &[Group], parsed: &[Option<Props>]) -> bool {
+    const PIECE: usize = 1 << 20;
+    let mut gi = 0;
+    while gi < groups.len() {
+        let obj_from = groups[gi].obj_from;
+        let mut src = String::new();
+        let mut n = 0;
+        while gi < groups.len() && (src.len() < PIECE || n == 0) {
+            let g = &groups[gi];
+            for line in &body[g.line_from..g.line_to] {
+                src.push_str(line);
+                src.push('\n');
+            }
+            n += g.obj_n;
+            gi += 1;
         }
-        Err(_) => false,
+        // a level can be far bigger than the limits that protect a hand-written script
+        let Ok(out) = crate::run_with_limits(&src, 1, 1, n + 16, 500_000_000) else {
+            return false;
+        };
+        if out.objects.len() != n {
+            return false;
+        }
+        for (o, want) in out.objects.iter().zip(&parsed[obj_from..obj_from + n]) {
+            match want {
+                Some(p) if props_equiv(&o.props, p) => {}
+                _ => return false,
+            }
+        }
     }
+    true
 }
 
 // ------------------------------------------------------------------ one object
@@ -267,7 +385,7 @@ fn code_for(p: &Props, record: &str, index: usize, rep: &mut Report) -> Vec<Stri
             v.extend(left);
             v
         };
-        if run_single(&lines.join("\n")).as_ref() == Some(p) {
+        if run_single(&lines.join("\n")).map_or(false, |r| props_equiv(&r, p)) {
             match tier {
                 0 => rep.readable += 1,
                 1 => rep.generic += 1,
@@ -282,12 +400,17 @@ fn code_for(p: &Props, record: &str, index: usize, rep: &mut Report) -> Vec<Stri
 
 /// `block("name", x, y)` or a wrapped trigger call. Returns the call and what it produces.
 fn specific(p: &Props) -> Option<(String, Props)> {
-    let id: u32 = p.get(&1)?.parse().ok()?;
-    if let Some(def) = TRIGGERS.iter().find(|d| d.id == id) {
+    let id = obj_id(p)?;
+    if let Some(def) = crate::triggers::find_id(id) {
         return trigger_call(def, p);
     }
-    if let Some(b) = blocks::BLOCKS.iter().find(|b| b.id == id) {
-        let call = format!("block({}, {}, {})", str_lit(b.name), num_lit(p.get(&2)?), num_lit(p.get(&3)?));
+    if let Some(name) = blocks::name_of(id) {
+        // portals, pickups and the like carry the "interactive" flag: that is what trigger() adds
+        let call = if p.get(&36).map_or(false, |v| v == "1") {
+            format!("trigger({}, {}, {})", id_expr(id), num_lit(p.get(&2)?), num_lit(p.get(&3)?))
+        } else {
+            format!("block({}, {}, {})", str_lit(name), num_lit(p.get(&2)?), num_lit(p.get(&3)?))
+        };
         let made = run_single(&call)?;
         return Some((call, made));
     }
@@ -296,7 +419,7 @@ fn specific(p: &Props) -> Option<(String, Props)> {
 
 /// `trigger(ID, x, y)` (when the object is an active trigger) or `obj(ID, x, y)`.
 fn generic(p: &Props) -> Option<(String, Props)> {
-    let id: u32 = p.get(&1)?.parse().ok()?;
+    let id = obj_id(p)?;
     let f = if p.get(&36).map(|v| v == "1").unwrap_or(false) { "trigger" } else { "obj" };
     let call = format!("{f}({}, {}, {})", id_expr(id), num_lit(p.get(&2)?), num_lit(p.get(&3)?));
     let made = run_single(&call)?;
@@ -368,9 +491,10 @@ fn build_trigger_call(def: &'static Def, p: &Props, nil: &[usize]) -> String {
 fn leftover_lines(var: &str, want: &Props, made: &Props) -> Vec<String> {
     let mut out = Vec::new();
     let mut done: BTreeSet<u32> = BTreeSet::new();
-    let exact = |k: u32| want.get(&k).map(|v| num_exact(v)).unwrap_or(false);
+    // the number a property holds, if gdl can write it back unchanged
+    let exact = |k: u32| want.get(&k).and_then(|v| canon_for(k, v));
     for (k, v) in want {
-        if made.get(k) == Some(v) || done.contains(k) {
+        if made.get(k).map_or(false, |m| same_value(*k, m, v)) || done.contains(k) {
             continue;
         }
         let k = *k;
@@ -381,19 +505,19 @@ fn leftover_lines(var: &str, want: &Props, made: &Props) -> Vec<String> {
                 }
                 continue;
             }
-            6 if exact(6) => format!("set_rotation({var}, {v})"),
-            32 if exact(32) => format!("set_scale({var}, {v})"),
-            21 if exact(21) => format!("set_color({var}, {v})"),
-            22 if exact(22) => format!("set_detail_color({var}, {v})"),
+            6 if exact(6).is_some() => format!("set_rotation({var}, {})", exact(6).unwrap()),
+            32 if exact(32).is_some() => format!("set_scale({var}, {})", exact(32).unwrap()),
+            21 if exact(21).is_some() => format!("set_color({var}, {})", exact(21).unwrap()),
+            22 if exact(22).is_some() => format!("set_detail_color({var}, {})", exact(22).unwrap()),
             4 if v == "1" => format!("flip_x({var})"),
             5 if v == "1" => format!("flip_y({var})"),
-            24 | 25 if exact(24) && exact(25) => {
+            24 | 25 if exact(24).is_some() && exact(25).is_some() => {
                 done.insert(24);
                 done.insert(25);
-                format!("set_z({var}, {}, {})", want[&24], want[&25])
+                format!("set_z({var}, {}, {})", exact(24).unwrap(), exact(25).unwrap())
             }
             _ => {
-                let val = if num_exact(v) { v.clone() } else { str_lit(v) };
+                let val = canon_for(k, v).unwrap_or_else(|| str_lit(v));
                 format!("set({var}, {}, {val})", key_name(k))
             }
         };
@@ -418,13 +542,10 @@ fn plain(p: &Option<Props>) -> Option<(u32, f64, f64)> {
     if p.len() != 3 {
         return None;
     }
-    let id = p.get(&1)?;
-    let (x, y) = (p.get(&2)?, p.get(&3)?);
-    let n: u32 = id.parse().ok()?;
-    if n.to_string() != *id || !num_exact(x) || !num_exact(y) {
-        return None;
-    }
-    Some((n, x.parse().ok()?, y.parse().ok()?))
+    let id: u32 = obj_id(p)?;
+    let x = canon_for(2, p.get(&2)?)?;
+    let y = canon_for(3, p.get(&3)?)?;
+    Some((id, x.parse().ok()?, y.parse().ok()?))
 }
 
 /// If the objects from `i` on form a w-by-h grid of the same plain object, 30 units apart
@@ -456,10 +577,8 @@ fn rect_at(objs: &[Option<Props>], i: usize) -> Option<(usize, String)> {
     if n < 3 {
         return None;
     }
-    let idx = blocks::BLOCKS
-        .iter()
-        .find(|b| b.id == id)
-        .map(|b| format!("B_{}", b.name.to_uppercase()))
+    let idx = blocks::name_of(id)
+        .map(|n| format!("B_{}", n.to_uppercase()))
         .unwrap_or_else(|| id.to_string());
     Some((n, format!("rect({idx}, {}, {}, {w}, {h})", fmt_num(x0), fmt_num(y0))))
 }
@@ -473,7 +592,7 @@ mod tests {
     }
 
     fn props_of(r: &str) -> Props {
-        parse_record(r).unwrap()
+        parse_record(r).unwrap().0
     }
 
     #[test]
@@ -537,15 +656,15 @@ mod tests {
     #[test]
     fn unknown_objects_use_generic_calls() {
         // not in any table: obj() plus set()
-        let d = decompile(&recs(&["1,4242,2,15,3,15,6,90,32,0.5,24,3,25,2,4,1"]), "t");
+        let d = decompile(&recs(&["1,99999,2,15,3,15,6,90,32,0.5,24,3,25,2,4,1"]), "t");
         assert!(d.report.verified, "{}", d.script);
         assert_eq!(d.report.generic, 1, "{}", d.script);
-        assert!(d.script.contains("obj(4242, 15, 15)"), "{}", d.script);
+        assert!(d.script.contains("obj(99999, 15, 15)"), "{}", d.script);
         assert!(d.script.contains("set_rotation(o0, 90)"), "{}", d.script);
         assert!(d.script.contains("set_scale(o0, 0.5)"), "{}", d.script);
         assert!(d.script.contains("set_z(o0, 3, 2)"), "{}", d.script);
         assert!(d.script.contains("flip_x(o0)"), "{}", d.script);
-        // a known gameplay id that is not a wrapped trigger uses its ID_ constant
+        // a named object with the interactive flag is written with trigger() and its ID_ constant
         let d = decompile(&recs(&["1,747,2,0,3,0,36,1,51,2"]), "t");
         assert!(d.script.contains("trigger(ID_TELEPORT, 0, 0)"), "{}", d.script);
         assert!(d.report.verified);
@@ -567,7 +686,7 @@ mod tests {
         // and the property maps are identical after running the script
         let out = crate::run(&d.script).unwrap();
         for (o, r) in out.objects.iter().zip(&list) {
-            assert_eq!(o.props, props_of(r), "{r}\n{}", d.script);
+            assert!(props_equiv(&o.props, &props_of(r)), "{r}\n{}", d.script);
         }
     }
 
@@ -591,7 +710,7 @@ mod tests {
     fn every_trigger_decompiles_to_a_readable_call() {
         // Run each wrapped trigger with only its required arguments, decompile the result, and
         // expect exactly the same call back (no obj()/set() fallback).
-        for d in TRIGGERS {
+        for d in crate::triggers::all() {
             let mut args = vec!["0".to_string(), "0".to_string()];
             for a in d.args.iter().filter(|a| !a.optional) {
                 args.push(if a.kind == K::Str { "\"1.2\"".into() } else { "1".into() });
@@ -608,7 +727,7 @@ mod tests {
 
     #[test]
     fn every_trigger_with_every_option_round_trips() {
-        for d in TRIGGERS {
+        for d in crate::triggers::all() {
             let mut args = vec!["0".to_string(), "0".to_string()];
             let mut named = Vec::new();
             for a in d.args {
@@ -641,4 +760,57 @@ mod tests {
         assert!(empty.report.verified);
         assert!(empty.script.contains("a level"));
     }
+
+    #[test]
+    fn whole_float_values_are_numbers_not_text() {
+        // levels saved by some tools write 180.0 where the game writes 180
+        let d = decompile(&recs(&["1,8,2,180.0,3,315.0,6,90.0,128,0.9,129,0.9"]), "t");
+        assert!(d.report.verified, "{}", d.script);
+        assert!(d.script.contains("block(\"spike\", 180, 315)"), "{}", d.script);
+        assert!(d.script.contains("set_rotation(o0, 90)"), "{}", d.script);
+        assert!(!d.script.contains("\"180.0\""), "{}", d.script);
+        // but group lists are text: 5.10 is groups 5 and 10, never the number 5.1
+        let d = decompile(&recs(&["1,8,2,0,3,0,57,5.10"]), "t");
+        assert!(d.report.verified && d.script.contains("add_group(o0, 10)"), "{}", d.script);
+        assert!(!same_value(57, "5.10", "5.1"));
+        assert!(same_value(2, "180.0", "180"));
+        assert!(!same_value(2, "180.5", "180"));
+    }
+
+    #[test]
+    fn start_position_text_keys_round_trip() {
+        let rec = "1,31,2,2745,3,75,155,3,36,1,kA2,0,kA3,1,kA9,1,kA14,";
+        let d = decompile(&recs(&[rec]), "t");
+        assert!(d.report.verified, "{}", d.script);
+        assert_eq!(d.report.skipped, 0, "{}", d.script);
+        assert!(d.script.contains("\"kA2\""), "{}", d.script);
+        let out = crate::run(&d.script).unwrap();
+        assert_eq!(out.objects[0].props.get(&(KA_BASE + 3)).map(String::as_str), Some("1"));
+        // and the record is written back with the text keys
+        assert!(out.objects[0].to_string().contains("kA9,1"), "{}", out.objects[0]);
+    }
+
+    #[test]
+    fn repeated_properties_keep_the_last_value() {
+        let d = decompile(&recs(&["1,901,2,0,3,0,36,1,51,3,394,1,28,5,394,1,512,0.6,512,0"]), "t");
+        assert!(d.report.verified, "{}", d.script);
+        assert_eq!(d.report.repeated, 1);
+        let out = crate::run(&d.script).unwrap();
+        assert_eq!(out.objects[0].props.get(&512).map(String::as_str), Some("0"));
+        assert!(d.report.summary().contains("repeated a property"));
+    }
+
+    #[test]
+    fn every_named_object_decompiles_to_block() {
+        // any object the community tables name becomes block("name", x, y), not obj(id, ...)
+        let (id, name) = blocks::all_named()
+            .into_iter()
+            .find(|(id, n)| *id > 1000 && crate::triggers::find_id(*id).is_none() && blocks::find(n).is_none())
+            .unwrap();
+        let d = decompile(&recs(&[&format!("1,{id},2,30,3,45,57,7")]), "t");
+        assert!(d.report.verified, "{}", d.script);
+        assert!(d.script.contains(&format!("block(\"{name}\", 30, 45)")), "{}", d.script);
+        assert_eq!(d.report.generic + d.report.raw, 0, "{}", d.script);
+    }
 }
+
