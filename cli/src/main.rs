@@ -28,7 +28,7 @@ projects (.gdlrust, one plain-text file: script + level objects + level wrapper)
 
 reference:
   gdl blocks                                   list the named block variants (block(\"spike\", x, y))
-  gdl docs triggers|blocks                     print the generated references (docs/TRIGGERS.md, docs/BLOCKS.md)
+  gdl docs triggers|blocks|objects             print the generated references (docs/TRIGGERS.md, BLOCKS.md, OBJECTS.md)
 ";
 
 fn main() {

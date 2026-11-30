@@ -13,6 +13,9 @@
   `add_group(...)`, `rect(...)`) in the project's script instead of raw object records. Each object is checked by running
   its code, and the whole script is checked against the original objects; if that can't be proven the objects are kept as
   data as before. `gdl convert --raw` keeps the old behaviour, and `gdl decompile` prints the code.
+- **Saved `.gdlrust` files keep their name.** The editor labelled the download `text/plain`, so some browsers and phones
+  renamed it to `.gdlrust.txt`. It is now a generic binary download, and opening `Name.gdlrust.txt` saves back as
+  `Name.gdlrust`.
 - **Editor drawing.** Objects are drawn by shape and size instead of all as 30 x 30 squares: hitboxes for gameplay
   objects, name rules for the rest (circles, particles, gears, slopes, spikes, slabs, portals, pads), plus each object's
   scale, rotation and flips. Named portals, pads and orbs are labelled with their name instead of being drawn as
