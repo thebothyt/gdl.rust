@@ -36,6 +36,12 @@ pub fn preview(script: &str) -> String {
     gdl_core::preview_json(script)
 }
 
+/// Short labels for every trigger and the script name of every known object, as JSON for the page.
+#[wasm_bindgen]
+pub fn object_names() -> String {
+    gdl_core::object_names_json()
+}
+
 /// Like `preview`, but `group()` / `color()` start at the given ids, so the picture matches what
 /// a project with objects (or a decompiled level) compiles to.
 #[wasm_bindgen]

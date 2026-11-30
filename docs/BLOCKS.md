@@ -10,7 +10,7 @@ obj(B_SPIKE, 45, 15)          // by constant (every name is also B_<NAME> in cap
 rect(B_BASIC, 15, 15, 4, 3)   // fill a 4x3 grid, 30 units apart
 ```
 
-Not in the list? `obj(id, x, y)` takes any object id.
+This is the hand-written list. **Every object the community data names (about 3,900 of them) also works**: see [OBJECTS.md](OBJECTS.md), or run `gdl blocks --all`. Anything else: `obj(id, x, y)` takes any object id.
 
 ## block
 

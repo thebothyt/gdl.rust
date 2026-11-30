@@ -14,11 +14,14 @@ count(120, 75, 1, door, 3, false)                         // at 3, deactivate th
 move(150, 75, door, 0, 180, 1.5, easing = EASE_IN_OUT)     // and slide it away
 ```
 
-- **45 wrapped 2.2 triggers**: move, rotate, scale, pulse, color, gradient, camera, song/SFX, pickup, count, item edit,
-  item compare, timers, collision, random and more. [Full reference](docs/TRIGGERS.md).
+- **129 wrapped triggers**: 45 written by hand (move, rotate, scale, pulse, color, gradient, camera, song/SFX, pickup,
+  count, item edit, item compare, timers, collision, random...) and 84 more generated from community data (shaders,
+  area / enter / edit-area effects, keyframes, advanced follow, particles, UI, events...). [Full reference](docs/TRIGGERS.md).
 - **Named options** for the long tail of trigger settings: `move(0, 0, 1, 0, 60, 2, easing = EASE_OUT)`.
-- **92 named blocks and objects** (`block("spike", x, y)`, `rect(B_BASIC, x, y, 4, 3)`). [Block list](docs/BLOCKS.md).
-- **Any other trigger or property** via `trigger(id, x, y)` and `set(handle, key, value)`.
+- **About 3,900 named objects** (`block("spike", x, y)`, `rect(B_BASIC, x, y, 4, 3)`, `block("grid_inner", 0, 45)`):
+  92 hand-written ([BLOCKS.md](docs/BLOCKS.md)) plus every object the community tables name
+  ([OBJECTS.md](docs/OBJECTS.md), or `gdl blocks --all`).
+- **Anything unnamed** via `obj(id, x, y)`, `trigger(id, x, y)` and `set(handle, key, value)`.
 - **`.gdlrust` projects**: one plain-text file with your script and the level's wrapper. Convert a `.gdlvl` into a
   `.gdlrust` and the whole level comes out as **readable code** (`block("brick", 300, 15)`, `move(...)`,
   `rect(...)`), not raw records. Edit it and compile it back. [Format](docs/GDLRUST_FORMAT.md).
@@ -99,7 +102,7 @@ to a level, and `gdl new MyProject` makes an empty `.gdlrust` you can compile `-
 | `gdl patch <level.gdlvl> <script.gdl>` | append a script's objects to a level |
 | `gdl inspect <level.gdlvl>` | show how a level file is wrapped and encoded |
 | `gdl objects <level.gdlvl>` | list every object with its raw properties |
-| `gdl blocks` | list the named block variants |
+| `gdl blocks [--all]` | list the hand-written block names (`--all`: every named object) |
 | `gdl preview` / `gdl base` | the JSON the web editor draws |
 | `gdl docs triggers\|blocks` | print the generated references |
 
@@ -129,7 +132,8 @@ processed in memory and returned. Your project lives in the `.gdlrust` file you 
 | [Getting started](docs/GETTING_STARTED.md) | a longer walkthrough, with troubleshooting |
 | [Language guide](docs/LANGUAGE.md) | syntax, builtins, constants, limits |
 | [Trigger reference](docs/TRIGGERS.md) | every wrapped trigger, argument and constant (generated) |
-| [Block reference](docs/BLOCKS.md) | named blocks and objects (generated) |
+| [Block reference](docs/BLOCKS.md) | the hand-written block names (generated) |
+| [Object names](docs/OBJECTS.md) | every named object, about 3,900 (generated) |
 | [.gdlrust format](docs/GDLRUST_FORMAT.md) | the project file, byte for byte |
 | [Cloudflare Worker](docs/WORKER.md) | running and deploying the web editor |
 | [Examples](examples/) | runnable scripts: `blocks.gdl`, `triggers.gdl`, `demo.gdl` |
@@ -141,7 +145,8 @@ core/      language + codec library: lexer, parser, interpreter, trigger and blo
            .gdlvl codec, .gdlrust projects (no dependencies)
 cli/       the `gdl` command
 worker/    wasm-bindgen wrapper + Cloudflare Worker + editor page
-docs/      guides; TRIGGERS.md and BLOCKS.md are generated and checked by tests
+docs/      guides; TRIGGERS.md, BLOCKS.md and OBJECTS.md are generated and checked by tests
+tools/     gen_objects.py (regenerates the object and trigger tables), check_levels.py (checks real levels)
 examples/  scripts and a small sample level
 ```
 

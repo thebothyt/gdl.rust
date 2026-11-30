@@ -58,5 +58,5 @@ Import `MyLevel.compiled.gdlvl` the same way you imported the original.
 | `already exists (use --force...)` | pick another name with `-o`, or `--force` to replace the file |
 | `line N: ...` | the message names the line in your script |
 | a trigger does nothing in-game | place one by hand, export, run `gdl objects`, and compare its keys with the script's output |
-| `block(): unknown block` | run `gdl blocks`, or use `obj(id, x, y)` with any id |
+| `block(): unknown block` | run `gdl blocks --all` (or see [OBJECTS.md](OBJECTS.md)), or use `obj(id, x, y)` with any id |
 | `.gdlrust ... has no level template` | compile with `--into Level.gdlvl` |

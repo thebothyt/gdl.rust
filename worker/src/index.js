@@ -19,7 +19,7 @@
 
 import wasmModule from "../pkg/gdl_wasm_bg.wasm";
 import {
-  initSync, check, patch, inspect, preview_with, decompile_level, base, objects, open_project, save_project,
+  initSync, check, patch, inspect, preview_with, decompile_level, object_names, base, objects, open_project, save_project,
   compile_project,
 } from "../pkg/gdl_wasm.js";
 import { PAGE, DEMO } from "./page.js";
@@ -34,7 +34,18 @@ const MAX_SCRIPT = 1024 * 1024;
 // data (the CLI has no such limit).
 const MAX_DECOMPILE_OBJECTS = 5000;
 
-const html = PAGE.replace("__DEMO__", DEMO.replace(/&/g, "&amp;").replace(/</g, "&lt;"));
+// Built once per isolate. The object names are injected as a JS literal: they are plain ASCII from
+// our own tables, never user input.
+let html = "";
+function page() {
+  if (!html) {
+    html = PAGE.replace("__OBJECTS__", object_names()).replace(
+      "__DEMO__",
+      DEMO.replace(/&/g, "&amp;").replace(/</g, "&lt;"),
+    );
+  }
+  return html;
+}
 
 const text = (body, status = 200) =>
   new Response(body, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
@@ -84,7 +95,7 @@ export default {
     };
     try {
       if (request.method === "GET" && pathname === "/") {
-        return new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } });
+        return new Response(page(), { headers: { "content-type": "text/html; charset=utf-8" } });
       }
       if (request.method !== "POST") return text("not found", 404);
 

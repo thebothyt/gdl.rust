@@ -38,6 +38,9 @@ non-production branches (preview builds). The Worker needs the compiled `pkg/` f
   `gdl convert` command has no such limit.
 - **Project (.gdlrust)**: open a project, *Save .gdlrust* to download it, *Compile* to download a level.
   Choosing a `.gdlvl` and then saving makes a project from it (objects kept as data; use *Convert level to code* for code).
+- **Labels**: every wrapped trigger (all 129, not just the hand-written ones) is drawn as a labelled diamond, and tapping
+  an object shows its name, e.g. `id 2905 (shader_shockwave...)`. The names come from the Rust core, so they match the
+  command line tool.
 - **No level at all**: you can still write a script, see the preview and save a `.gdlrust`. Compiling needs somewhere to
   write, so either choose a `.gdlvl` (your objects are added to it) or start from *Convert level to code*.
 - The preview starts `group()` / `color()` at the same ids that *Compile* will, so a project that already has objects

@@ -13,6 +13,16 @@
   `add_group(...)`, `rect(...)`) in the project's script instead of raw object records. Each object is checked by running
   its code, and the whole script is checked against the original objects; if that can't be proven the objects are kept as
   data as before. `gdl convert --raw` keeps the old behaviour, and `gdl decompile` prints the code.
+- **Every trigger and (nearly) every block.** 84 more triggers are wrapped (129 in all: shaders, area / enter /
+  edit-area effects, keyframes, advanced follow, particles, UI, events and more) and about 3,900 objects have names, so
+  `gdl convert` no longer leaves bare ids: on 37 real levels (about 700,000 objects) 98% of objects became readable calls,
+  up from 18%. The new tables are generated from the data tables of gmdkit (MIT, see NOTICE.md) by
+  `tools/gen_objects.py`; the hand-written tables always win. New: `gdl blocks --all`, `docs/OBJECTS.md`, `P_*` names.
+- **Decompiler on real data.** `180.0` and `180` are the same number; repeated properties keep the last value (as the
+  game does); start-position `kA*` text keys work (`set(h, "kA9", 1)`); the check runs in bounded pieces, big scripts run
+  statement by statement, and `gdl compile` has no object limit, so a 310,000-object level converts and compiles back
+  with no differences. Constants are one shared table, which made conversion about three times faster.
+  `tools/check_levels.py` checks real levels end to end.
 - **Web editor.** New *Convert level to code* button (`POST /api/decompile`): the chosen `.gdlvl` becomes readable code in
   the editor, and the project it makes compiles with no `.gdlvl` chosen. The preview now starts `group()` / `color()` at
   the ids *Compile* will use (`/api/preview?g=&c=`), and the script limit is 1 MB so decompiled levels fit.

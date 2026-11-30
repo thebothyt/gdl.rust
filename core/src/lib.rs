@@ -7,6 +7,7 @@ pub mod ast;
 pub mod blocks;
 pub mod codec;
 pub mod decompile;
+pub mod objects_data;
 pub mod interp;
 pub mod lexer;
 pub mod level;
@@ -56,6 +57,50 @@ pub fn run_with(source: &str, first_group: u32, first_color: u32) -> Result<RunO
     let tokens = lexer::lex(source)?;
     let program = parser::parse(tokens)?;
     interp::execute_with(&program, first_group, first_color)
+}
+
+/// Like [`run_with`], with explicit limits. The decompiler uses this to check a whole level, which
+/// can be bigger than the limits that protect a hand-written script.
+pub fn run_with_limits(
+    source: &str,
+    first_group: u32,
+    first_color: u32,
+    max_objects: usize,
+    max_steps: u64,
+) -> Result<RunOutput, String> {
+    let tokens = lexer::lex(source)?;
+    // A very large script (a decompiled level) without function definitions is run one statement
+    // at a time instead of being held as one syntax tree: same result, a fraction of the memory.
+    if source.len() > STREAM_ABOVE && !tokens.iter().any(|t| matches!(t.t, lexer::T::Fn)) {
+        return interp::execute_stream(tokens, first_group, first_color, max_objects, max_steps);
+    }
+    let program = parser::parse(tokens)?;
+    interp::execute_with_limits(&program, first_group, first_color, max_objects, max_steps)
+}
+
+/// Scripts longer than this many bytes are run statement by statement when they allow it.
+const STREAM_ABOVE: usize = 4 * 1024 * 1024;
+
+/// For the web editor: JSON `{"triggers": {id: "LABEL"}, "names": {id: "name"}}` with a short label
+/// for every wrapped trigger and the script name of every object the tool knows.
+pub fn object_names_json() -> String {
+    let mut s = String::from("{\"triggers\":{");
+    for (i, d) in triggers::all().enumerate() {
+        if i > 0 {
+            s.push(',');
+        }
+        let label: String = d.name.to_uppercase().chars().take(12).collect();
+        s.push_str(&format!("\"{}\":{}", d.id, level::json_escape(&label)));
+    }
+    s.push_str("},\"names\":{");
+    for (i, (id, name)) in blocks::all_named().into_iter().enumerate() {
+        if i > 0 {
+            s.push(',');
+        }
+        s.push_str(&format!("\"{id}\":{}", level::json_escape(name)));
+    }
+    s.push_str("}}");
+    s
 }
 
 /// Convert a `.gdlvl` file into `.gdlrust` text.
@@ -159,6 +204,41 @@ mod example_tests {
             let out = crate::run(src).unwrap_or_else(|e| panic!("{name}: {e}"));
             assert!(!out.objects.is_empty(), "{name} made no objects");
         }
+    }
+
+    #[test]
+    fn huge_scripts_run_statement_by_statement_with_the_same_result() {
+        let tail = "let h = block(\"basic\", 15, 15)\nadd_group(h, 4)\nrect(B_BASIC, 0, 45, 3, 2)\nlet g = group()\nprint(g)\n";
+        let small = crate::run(tail).unwrap();
+        // more than the streaming threshold, no functions: runs one statement at a time
+        let mut big = "// padding padding padding padding padding padding padding padding padding padding\n".repeat(60_000);
+        assert!(big.len() > super::STREAM_ABOVE);
+        big.push_str(tail);
+        let streamed = crate::run(&big).unwrap();
+        assert_eq!(streamed.objects_string(), small.objects_string());
+        assert_eq!(streamed.logs, small.logs);
+        // with a function defined after its use, hoisting still works (the whole program is parsed)
+        let mut with_fn = "// padding padding padding padding padding padding padding padding padding padding\n".repeat(60_000);
+        with_fn.push_str("later(3)\nfn later(n) { rect(B_BASIC, 0, 0, n, 1) }\n");
+        assert_eq!(crate::run(&with_fn).unwrap().objects.len(), 3);
+        // errors still carry the right line, and limits still apply
+        let mut bad = "// padding padding padding padding padding padding padding padding padding padding\n".repeat(60_000);
+        bad.push_str("block(\"nope\", 0, 0)\n");
+        let e = crate::run(&bad).unwrap_err();
+        assert!(e.contains("line 60001") && e.contains("unknown block"), "{e}");
+        assert!(crate::run_with_limits(&format!("{big}rect(1,0,0,10,10)"), 1, 1, 50, 1_000_000).is_err());
+    }
+
+    #[test]
+    fn object_names_json_names_every_trigger_and_block() {
+        let j = crate::object_names_json();
+        assert!(j.starts_with("{\"triggers\":{") && j.ends_with("}}"), "{}", &j[..60]);
+        // generated triggers get a label too, and plain objects a name
+        assert!(j.contains("\"2905\":\"SHADER_SHOCK\""), "shockwave label missing");
+        assert!(j.contains("\"1\":\"basic\""));
+        // it is valid JSON of the shape the page expects
+        assert_eq!(j.matches("\"triggers\"").count(), 1);
+        assert!(j.len() > 50_000, "{}", j.len());
     }
 
     #[test]

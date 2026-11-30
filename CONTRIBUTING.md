@@ -16,6 +16,15 @@ A test fails if `docs/TRIGGERS.md` is stale, and another calls every trigger wit
 your pull request where you checked the keys (the game itself, `gdl objects` on an exported level, or a community
 table). Blocks work the same way in `core/src/blocks.rs` (`gdl docs blocks > docs/BLOCKS.md`).
 
+`core/src/objects_data.rs` is **generated**, so don't edit it: it holds the names of ~3,900 objects, the 84
+trigger wrappers that `triggers.rs` doesn't write by hand, and a few property names. To refresh it, check out
+[gmdkit](https://github.com/UHDanke/gmdkit) and run
+`python3 tools/gen_objects.py --gmdkit <path>`, then regenerate the docs
+(`gdl docs triggers > docs/TRIGGERS.md`, `gdl docs objects > docs/OBJECTS.md`). Anything the hand-written tables
+define always wins over generated data, so to improve a generated trigger, write it by hand in `triggers.rs`.
+`tools/check_levels.py <levels...>` converts real levels to code, compiles them back and compares every object; run
+it on a few levels whenever the decompiler changes.
+
 ## Checklist
 
 - `cargo test` passes.

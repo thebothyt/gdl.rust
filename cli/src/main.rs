@@ -19,6 +19,7 @@ projects (.gdlrust, one plain-text file: script + level objects + level wrapper)
                                                .gdlvl -> .gdlrust with the level written out as readable
                                                gdl code (never overwrites without --force). --raw keeps
                                                the objects as data instead of decompiling them
+  gdl blocks [--all]                           list the block names (--all: every named object, about 3,900)
   gdl decompile <level.gdlvl|project.gdlrust> [-o out.gdl] [--force]
                                                print a level's objects as gdl code (or save it)
   gdl convert <project.gdlrust> [-o out]       .gdlrust -> .gdlvl
@@ -76,6 +77,14 @@ fn real_main(args: Vec<String>) -> i32 {
         }
         Some("docs") if args.len() == 2 && args[1] == "triggers" => {
             print!("{}", gdl_core::triggers::markdown());
+            Ok(())
+        }
+        Some("blocks") if args.len() == 2 && args[1] == "--all" => {
+            print!("{}", gdl_core::blocks::table_all());
+            Ok(())
+        }
+        Some("docs") if args.len() == 2 && args[1] == "objects" => {
+            print!("{}", gdl_core::blocks::objects_markdown());
             Ok(())
         }
         Some("docs") if args.len() == 2 && args[1] == "blocks" => {
@@ -310,8 +319,8 @@ fn cmd_compile(args: &[String]) -> Result<(), String> {
     let input = &o.pos[0];
     let project = gdl_core::project::Project::parse(&read_text(input)?)?;
     let compiled = match &o.into {
-        Some(level) => project.compile_into(&read(level)?)?,
-        None => project.compile()?,
+        Some(level) => project.compile_into_with(&read(level)?, gdl_core::project::Limits::LEVEL)?,
+        None => project.compile_with(gdl_core::project::Limits::LEVEL)?,
     };
     for l in &compiled.logs {
         eprintln!("print: {l}");
