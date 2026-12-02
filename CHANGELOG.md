@@ -13,6 +13,12 @@
   `add_group(...)`, `rect(...)`) in the project's script instead of raw object records. Each object is checked by running
   its code, and the whole script is checked against the original objects; if that can't be proven the objects are kept as
   data as before. `gdl convert --raw` keeps the old behaviour, and `gdl decompile` prints the code.
+- **Editor redesign.** The page is now a tool layout: a toolbar with four plainly named actions (*Open level*, *Open project*,
+  *Save project*, *Export level*), a status line that says what is open and what Export will do, the script (with line
+  numbers) beside the picture, and a Script/Picture switch on phones. *Export level* explains in a short dialog when it needs a
+  level file instead of failing, *More* holds the rarer tools, and errors have a *Go to line* link. The picture is a dark
+  blueprint with a ground band and distance markers; a long level opens at a readable zoom instead of a thin strip. Fixed on
+  the way: the picture was blank when first opened on the phone's second tab, and the status line collapsed on phones.
 - **Saved `.gdlrust` files keep their name.** The editor labelled the download `text/plain`, so some browsers and phones
   renamed it to `.gdlrust.txt`. It is now a generic binary download, and opening `Name.gdlrust.txt` saves back as
   `Name.gdlrust`.
