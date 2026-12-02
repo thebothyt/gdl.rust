@@ -29,15 +29,22 @@ non-production branches (preview builds). The Worker needs the compiled `pkg/` f
 - Redraws a preview 350 ms after you stop typing (blocks, spikes, slabs, orbs and pads as shapes, triggers as labelled
   diamonds, dashed lines from a trigger to the objects in its group).
 - Tap an object to see its properties and highlight the script line that made it.
-- **Level file (.gdlvl)**: shows the level's existing objects underneath; *Patch & download* appends your script.
-- **Convert level to code**: turns the chosen `.gdlvl` into readable gdl code in the editor (`block(...)`, `move(...)`,
-  `rect(...)`, the same decompiler as `gdl convert`). The project it creates carries the level's wrapper, so after
-  *Save .gdlrust* (or straight away) *Compile* works **with no `.gdlvl` chosen**. The level file input is cleared after
-  converting, because patching the original with the code would add every object twice. Levels with more than 5,000
-  objects, or whose code can't be proven to rebuild the level exactly, are opened as data instead (with a note); the
-  `gdl convert` command has no such limit.
-- **Project (.gdlrust)**: open a project, *Save .gdlrust* to download it, *Compile* to download a level.
-  Choosing a `.gdlvl` and then saving makes a project from it (objects kept as data; use *Convert level to code* for code).
+- **Four actions, in two pairs.** *Open level* and *Open project* bring work in; *Save project* and *Export level* take it
+  out. A status line under the toolbar always says what is open and what Export will do.
+  - **Open level** (`.gdlvl`) turns the level into readable gdl code in the editor (`block(...)`, `move(...)`, `rect(...)`;
+    the same decompiler as `gdl convert`). The project it makes carries the level's own settings. Levels with more than
+    5,000 objects, or whose code can't be proven to rebuild the level exactly, are opened with their objects kept as
+    data instead, and the status line says so. The `gdl convert` command has no such limit.
+  - **Open project** (`.gdlrust`) loads a saved project. A name ending `.gdlrust.txt`, which some phones produce, opens
+    fine and is saved back as `.gdlrust`.
+  - **Save project** downloads the `.gdlrust`. It **never needs a level**: a script on its own can be saved. The status
+    line shows *Not saved yet* after an edit and *Saved* after saving; Ctrl+S (or Cmd+S) saves too.
+  - **Export level** downloads a `.gdlvl`. This is the one step that needs a level to write into, because a `.gdlvl`
+    carries the settings the game expects and gdl can't make those up. If the project came from a level (Open level, or a
+    project saved from one) the level is already inside and Export just works. Otherwise a short dialog explains this and
+    asks you to choose a `.gdlvl`; your script's objects are added to a copy of it, and the file you chose is not changed.
+- **More** holds the rarer tools: *Add this script to a level file* (shows that level's objects in grey underneath, then
+  downloads the level with your script added), *Look inside a level file*, and *List a level file's objects*.
 - **Shapes and sizes**: objects are drawn as what they are, not all as squares. Gameplay objects use their real
   hitbox from the community tables (blocks and slabs as rectangles of that size, slopes and spikes as triangles,
   sawblades and orbs as circles, pads low in their cell, portals tall at 34 x 86). Everything else is classified by
@@ -53,9 +60,12 @@ non-production branches (preview builds). The Worker needs the compiled `pkg/` f
 - **Labels**: every wrapped trigger (all 129, not just the hand-written ones) is drawn as a labelled diamond, and tapping
   an object shows its name, e.g. `id 2905 (shader_shockwave...)`. The names come from the Rust core, so they match the
   command line tool.
-- **No level at all**: you can still write a script, see the preview and save a `.gdlrust`. Compiling needs somewhere to
-  write, so either choose a `.gdlvl` (your objects are added to it) or start from *Convert level to code*.
-- The preview starts `group()` / `color()` at the same ids that *Compile* will, so a project that already has objects
+- **Errors** appear under the script with the line number and, where it helps, the valid arguments. *Go to line N*
+  jumps to it. The script has line numbers (hidden for scripts over 5,000 lines, such as a whole level).
+- **The view.** The picture is a dark blueprint with a ground band below y = 0 and distance markers every 300 units. A
+  level too long to read at once opens at its start at a readable zoom; *fit* shows all of it. On a phone the Script and
+  Picture views are switched with two tabs.
+- The preview starts `group()` / `color()` at the same ids that *Export level* will, so a project that already has objects
   (or a decompiled level) previews the same groups it compiles to.
 
 ## Privacy

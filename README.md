@@ -119,8 +119,8 @@ cd worker && wasm-pack build --target web --out-dir pkg && npx wrangler dev
 
 Open the printed URL. The page redraws your script 350 ms after you stop typing: blocks, spikes, slabs, orbs and
 pads as shapes, triggers as labelled diamonds with dashed lines to the groups they target. Tap an object to see
-its properties and the script line that made it. Load a `.gdlvl` to see its existing objects underneath, press **Convert level to code**
-to get the whole level as readable script (no `.gdlvl` needed from then on), or open and save `.gdlrust` projects directly. Details and deployment: [docs/WORKER.md](docs/WORKER.md).
+its properties and the script line that made it. Press **Open level** to get a whole level as readable script, or **Open project** for a `.gdlrust` you saved.
+**Save project** never needs a level; **Export level** does, unless the project came from one. Details and deployment: [docs/WORKER.md](docs/WORKER.md).
 
 **Privacy:** the editor and the Worker use no cookies, no localStorage and no KV or database. Files you upload are
 processed in memory and returned. Your project lives in the `.gdlrust` file you save.
